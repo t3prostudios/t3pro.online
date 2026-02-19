@@ -3,7 +3,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { ArrowLeft, Sparkles, Box, Home, Smartphone, UserPlus, Mail, Phone, Lock } from "lucide-react";
+import { ArrowLeft, Sparkles, Box, Home, Smartphone, UserPlus, Mail, Phone, Lock, Building2 } from "lucide-react";
 import { services, Client } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -26,7 +26,7 @@ export default function ShopPage() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
   const [selectedService, setSelectedService] = useState<any>(null);
-  const [formData, setFormData] = useState({ fullName: '', email: '', phoneNumber: '' });
+  const [formData, setFormData] = useState({ name: '', fullName: '', email: '', phoneNumber: '' });
   const { toast } = useToast();
   const router = useRouter();
 
@@ -54,21 +54,21 @@ export default function ShopPage() {
       toast({
         variant: "destructive",
         title: "Profile Incomplete",
-        description: "All fields are required to establish your service environment."
+        description: "Full Name, Email, and Phone Number are required to establish your service environment."
       });
       return;
     }
 
-    // In a real app, we would create a client in Firestore here.
-    // For now, we simulate success and redirect to a generated portal slug.
-    const slug = formData.fullName.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+    // Generate slug from Organization Name if present, otherwise Full Name
+    const slugBase = formData.name || formData.fullName;
+    const slug = slugBase.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
     
     toast({
       title: "Profile Created",
       description: `Welcome, ${formData.fullName}. Your project portal is ready.`
     });
 
-    // Simulate redirection to the new portal
+    // In a real app, this data would be sent to a Firestore collection here.
     setIsRegisterOpen(false);
     router.push(`/portal/${slug}`);
   };
@@ -194,7 +194,19 @@ export default function ShopPage() {
           </DialogHeader>
           <form onSubmit={handleRegisterSubmit} className="space-y-4 py-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Full Name</label>
+              <label className="text-sm font-medium">Organization Name (Optional)</label>
+              <div className="relative">
+                <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
+                <Input 
+                  className="pl-10"
+                  placeholder="e.g. Acme Corporation" 
+                  value={formData.name}
+                  onChange={(e) => setFormData({...formData, name: e.target.value})}
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Individual Full Name</label>
               <Input 
                 placeholder="e.g. Jane Doe" 
                 value={formData.fullName}
