@@ -1,0 +1,159 @@
+
+"use client";
+
+import { useState, useEffect } from "react";
+import { useParams } from "next/navigation";
+import { getClientBySlug, Client, Appointment } from "@/lib/db";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { CalendarDays, Clock, CheckCircle2 } from "lucide-react";
+import { format } from "date-fns";
+
+export default function AppointmentsPage() {
+  const params = useParams();
+  const slug = params.slug as string;
+  const [client, setClient] = useState<Client | null>(null);
+  const [date, setDate] = useState<Date | undefined>(new Date());
+  const [service, setService] = useState<string>("");
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    async function fetchClient() {
+      const c = await getClientBySlug(slug);
+      if (c) {
+        setClient(c);
+        setAppointments(c.appointments || []);
+      }
+    }
+    fetchClient();
+  }, [slug]);
+
+  const handleSchedule = () => {
+    if (!date || !service) {
+      toast({
+        variant: "destructive",
+        title: "Missing Information",
+        description: "Please select a service and a date for your appointment.",
+      });
+      return;
+    }
+
+    const newAppointment: Appointment = {
+      id: Math.random().toString(36).substr(2, 9),
+      serviceType: service as any,
+      date: format(date, "yyyy-MM-dd"),
+      status: 'Scheduled'
+    };
+
+    setAppointments([newAppointment, ...appointments]);
+    setService("");
+    toast({
+      title: "Appointment Scheduled",
+      description: `Your ${service} appointment is set for ${format(date, "PPP")}.`,
+    });
+  };
+
+  if (!client) return null;
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-8">
+      <div>
+        <h1 className="text-3xl font-bold font-headline mb-2">Service Appointments</h1>
+        <p className="text-muted-foreground font-body">Schedule and manage your physical site visits and specialized repairs.</p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Scheduler Section */}
+        <div className="lg:col-span-5 space-y-6">
+          <Card className="bg-card border-border shadow-xl">
+            <CardHeader>
+              <CardTitle className="font-headline text-xl">Schedule New Session</CardTitle>
+              <CardDescription>Select a service and date for our team to visit.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Select Service</label>
+                <Select value={service} onValueChange={setService}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Choose a discipline..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Yard Grooming">Yard Grooming</SelectItem>
+                    <SelectItem value="Pressure Washing">Pressure Washing</SelectItem>
+                    <SelectItem value="Drywall Painting">Drywall & Painting</SelectItem>
+                    <SelectItem value="Auto Detail Washing">Auto Detail & Washing</SelectItem>
+                    <SelectItem value="Apple Product Repairs">Apple Product Repairs</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Pick a Date</label>
+                <div className="border rounded-xl p-4 bg-secondary/10 flex justify-center">
+                  <Calendar
+                    mode="single"
+                    selected={date}
+                    onSelect={setDate}
+                    className="rounded-md"
+                  />
+                </div>
+              </div>
+
+              <Button onClick={handleSchedule} className="w-full bg-accent text-accent-foreground font-bold h-12 rounded-xl">
+                Confirm Appointment
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* List Section */}
+        <div className="lg:col-span-7 space-y-6">
+          <Card className="bg-card border-border h-full">
+            <CardHeader>
+              <CardTitle className="font-headline text-xl">Upcoming & Past Appointments</CardTitle>
+              <CardDescription>History of your scheduled service interactions.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {appointments.length > 0 ? appointments.map((app) => (
+                  <div key={app.id} className="flex items-center justify-between p-4 bg-secondary/30 rounded-xl border border-border/50 group hover:border-accent/30 transition-all">
+                    <div className="flex items-center gap-4">
+                      <div className={`p-3 rounded-full ${app.status === 'Completed' ? 'bg-green-500/10 text-green-500' : 'bg-primary/10 text-primary'}`}>
+                        {app.status === 'Completed' ? <CheckCircle2 size={20} /> : <CalendarDays size={20} />}
+                      </div>
+                      <div>
+                        <h4 className="font-bold">{app.serviceType}</h4>
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                          <Clock size={12} /> {app.date}
+                        </div>
+                      </div>
+                    </div>
+                    <Badge className={
+                      app.status === 'Completed' 
+                        ? 'bg-green-500/10 text-green-500 border-green-500/20' 
+                        : app.status === 'Scheduled' 
+                        ? 'bg-primary/10 text-primary border-primary/20'
+                        : 'bg-destructive/10 text-destructive border-destructive/20'
+                    }>
+                      {app.status}
+                    </Badge>
+                  </div>
+                )) : (
+                  <div className="py-20 text-center text-muted-foreground italic">
+                    <CalendarDays size={48} className="mx-auto mb-4 opacity-20" />
+                    No appointments scheduled yet.
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

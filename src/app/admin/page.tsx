@@ -15,7 +15,9 @@ import {
   Settings,
   Send,
   Download,
-  ExternalLink
+  CalendarDays,
+  CheckCircle2,
+  XCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,7 +26,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { clients as initialClients, Client, Asset, Invoice } from '@/lib/db';
+import { clients as initialClients, Client, Asset, Invoice, Appointment } from '@/lib/db';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -35,7 +37,7 @@ interface AdminClient extends Client {
 }
 
 export default function AdminPage() {
-  const [clients, setClients] = useState<AdminClient[]>(initialClients.map(c => ({ ...c, messages: [] })));
+  const [clients, setClients] = useState<AdminClient[]>(initialClients.map(c => ({ ...c, messages: [], appointments: c.appointments || [] })));
   const [selectedClient, setSelectedClient] = useState<AdminClient | null>(null);
   const { toast } = useToast();
 
@@ -96,6 +98,13 @@ export default function AdminPage() {
     toast({ title: "Message Sent", description: "The client will see this in their portal." });
   };
 
+  const updateAppointmentStatus = (id: string, status: Appointment['status']) => {
+    if (!selectedClient) return;
+    const updatedApps = selectedClient.appointments.map(a => a.id === id ? { ...a, status } : a);
+    updateClient({ ...selectedClient, appointments: updatedApps });
+    toast({ title: "Appointment Updated", description: `Status changed to ${status}.` });
+  };
+
   const deleteClient = (id: string) => {
     setClients(prev => prev.filter(c => c.id !== id));
     toast({ variant: "destructive", title: "Client Deleted", description: "Profile removed from directory." });
@@ -128,7 +137,7 @@ export default function AdminPage() {
               Client Directory
             </CardTitle>
             <CardDescription>
-              Manage identities and drill down into project-specific data.
+              Manage identities, vault assets, billing, and appointments.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -157,7 +166,7 @@ export default function AdminPage() {
                               Manage
                             </Button>
                           </SheetTrigger>
-                          <SheetContent side="right" className="sm:max-w-[600px] overflow-y-auto">
+                          <SheetContent side="right" className="sm:max-w-[700px] overflow-y-auto">
                             {selectedClient && (
                               <>
                                 <SheetHeader className="mb-8">
@@ -166,9 +175,10 @@ export default function AdminPage() {
                                 </SheetHeader>
 
                                 <Tabs defaultValue="identity" className="w-full">
-                                  <TabsList className="grid grid-cols-4 mb-8">
+                                  <TabsList className="grid grid-cols-5 mb-8">
                                     <TabsTrigger value="identity"><Settings size={16} /></TabsTrigger>
                                     <TabsTrigger value="assets"><Files size={16} /></TabsTrigger>
+                                    <TabsTrigger value="appointments"><CalendarDays size={16} /></TabsTrigger>
                                     <TabsTrigger value="billing"><CreditCard size={16} /></TabsTrigger>
                                     <TabsTrigger value="messages"><MessageSquare size={16} /></TabsTrigger>
                                   </TabsList>
@@ -220,6 +230,34 @@ export default function AdminPage() {
                                           <Button variant="ghost" size="sm" className="text-destructive"><Trash2 size={14} /></Button>
                                         </div>
                                       ))}
+                                    </div>
+                                  </TabsContent>
+
+                                  {/* Appointments Tab */}
+                                  <TabsContent value="appointments" className="space-y-6">
+                                    <div className="space-y-4">
+                                      <h4 className="font-bold">Scheduled Site Visits</h4>
+                                      {selectedClient.appointments.length > 0 ? selectedClient.appointments.map((app) => (
+                                        <div key={app.id} className="flex items-center justify-between p-4 bg-card border rounded-xl shadow-sm">
+                                          <div>
+                                            <p className="font-bold">{app.serviceType}</p>
+                                            <p className="text-xs text-muted-foreground">Scheduled Date: {app.date}</p>
+                                            <Badge variant="outline" className="mt-2">{app.status}</Badge>
+                                          </div>
+                                          <div className="flex gap-2">
+                                            <Button size="sm" variant="outline" className="text-green-500 hover:bg-green-500/10" onClick={() => updateAppointmentStatus(app.id, 'Completed')}>
+                                              <CheckCircle2 size={16} />
+                                            </Button>
+                                            <Button size="sm" variant="outline" className="text-destructive hover:bg-destructive/10" onClick={() => updateAppointmentStatus(app.id, 'Cancelled')}>
+                                              <XCircle size={16} />
+                                            </Button>
+                                          </div>
+                                        </div>
+                                      )) : (
+                                        <div className="text-center py-10 text-muted-foreground italic border border-dashed rounded-xl">
+                                          No appointments on record.
+                                        </div>
+                                      )}
                                     </div>
                                   </TabsContent>
 
