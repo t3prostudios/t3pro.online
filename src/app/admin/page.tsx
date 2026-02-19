@@ -26,7 +26,11 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  AlertTriangle
+  AlertTriangle,
+  Upload,
+  Edit3,
+  Terminal,
+  Save
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -57,20 +61,35 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { clients as initialClients, Client, Asset, Invoice, Appointment } from '@/lib/db';
+import { clients as initialClients, Client, Asset, Invoice, Appointment, Project } from '@/lib/db';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { handleMessageNotification } from '@/lib/integrations';
 import { cn } from '@/lib/utils';
-import { parse, addHours, isBefore } from 'date-fns';
+import { parse, addHours, isBefore, format } from 'date-fns';
+
+interface ServiceLog {
+  id: string;
+  date: string;
+  details: string;
+  type: 'Physical Labor' | 'Creative Output' | 'Tech Services';
+}
 
 interface AdminClient extends Client {
   messages?: { id: string; text: string; date: string; sender: 'Admin' | 'Client' }[];
+  serviceLogs?: ServiceLog[];
 }
 
 export default function AdminPage() {
-  const [clients, setClients] = useState<AdminClient[]>(initialClients.map(c => ({ ...c, messages: [], appointments: c.appointments || [] })));
+  const [clients, setClients] = useState<AdminClient[]>(initialClients.map(c => ({ 
+    ...c, 
+    messages: [], 
+    appointments: c.appointments || [],
+    serviceLogs: [
+      { id: '1', date: format(new Date(), 'MMM dd, yyyy'), details: 'Initial project environment established.', type: 'Tech Services' }
+    ]
+  })));
   const [selectedClient, setSelectedClient] = useState<AdminClient | null>(null);
   const [hasSeenNewLeads, setHasSeenNewLeads] = useState(false);
   const { toast } = useToast();
@@ -88,6 +107,9 @@ export default function AdminPage() {
   const [newAsset, setNewAsset] = useState<Partial<Asset>>({ category: 'Digital', isDownloadable: false });
   const [newInvoice, setNewInvoice] = useState<Partial<Invoice>>({ status: 'Pending' });
   const [newMessage, setNewMessage] = useState("");
+  
+  const [newLog, setNewLog] = useState<Partial<ServiceLog>>({ type: 'Physical Labor' });
+  const [editingLogId, setEditingLogId] = useState<string | null>(null);
 
   const newClientsCount = clients.filter(c => c.isNew).length;
 
@@ -107,13 +129,11 @@ export default function AdminPage() {
           const now = new Date();
           const validAppointments = client.appointments.filter(app => {
             try {
-              // Parse date and time (e.g., "2023-10-24" and "10:00 AM")
               const appDateTime = parse(`${app.date} ${app.time}`, 'yyyy-MM-dd h:mm a', new Date());
-              // Expiration is 1 hour after the scheduled time
               const expirationTime = addHours(appDateTime, 1);
               return !isBefore(expirationTime, now);
             } catch (e) {
-              return true; // Keep if parsing fails to be safe
+              return true; 
             }
           });
 
@@ -125,7 +145,6 @@ export default function AdminPage() {
         });
 
         if (changed) {
-          // Update selected client if currently viewed
           if (selectedClient) {
             const updatedSelected = updatedClients.find(c => c.id === selectedClient.id);
             if (updatedSelected) setSelectedClient(updatedSelected);
@@ -134,7 +153,7 @@ export default function AdminPage() {
         }
         return prevClients;
       });
-    }, 60000); // Check every minute
+    }, 60000);
 
     return () => clearInterval(pruneInterval);
   }, [selectedClient]);
@@ -157,6 +176,7 @@ export default function AdminPage() {
       invoices: [],
       appointments: [],
       messages: [],
+      serviceLogs: [{ id: '1', date: format(new Date(), 'MMM dd, yyyy'), details: 'Account registered.', type: 'Tech Services' }],
       isNew: true
     };
     setClients(prev => [...prev, newClient]);
@@ -196,6 +216,46 @@ export default function AdminPage() {
     toast({ title: "Asset Deployed", description: "Previews and official files linked." });
   };
 
+  const handleAddLog = () => {
+    if (!selectedClient || !newLog.details) return;
+    
+    const log: ServiceLog = {
+      id: editingLogId || Math.random().toString(36).substr(2, 9),
+      date: format(new Date(), 'MMM dd, yyyy'),
+      details: newLog.details,
+      type: newLog.type as any
+    };
+
+    let updatedLogs = [...(selectedClient.serviceLogs || [])];
+    if (editingLogId) {
+      updatedLogs = updatedLogs.map(l => l.id === editingLogId ? log : l);
+      setEditingLogId(null);
+    } else {
+      updatedLogs = [log, ...updatedLogs];
+    }
+
+    updateClient({
+      ...selectedClient,
+      serviceLogs: updatedLogs
+    });
+    setNewLog({ type: 'Physical Labor', details: '' });
+    toast({ title: editingLogId ? "Log Updated" : "Log Added" });
+  };
+
+  const handleEditLog = (log: ServiceLog) => {
+    setNewLog({ details: log.details, type: log.type });
+    setEditingLogId(log.id);
+  };
+
+  const handleDeleteLog = (logId: string) => {
+    if (!selectedClient) return;
+    updateClient({
+      ...selectedClient,
+      serviceLogs: (selectedClient.serviceLogs || []).filter(l => l.id !== logId)
+    });
+    toast({ variant: "destructive", title: "Log Deleted" });
+  };
+
   const toggleAssetDownload = (assetId: string) => {
     if (!selectedClient) return;
     const updatedAssets = selectedClient.assets.map(a => 
@@ -215,7 +275,7 @@ export default function AdminPage() {
       ...selectedClient,
       assets: updatedAssets
     });
-    toast({ variant: "destructive", title: "Asset Deleted", description: "The file has been removed from the client's vault." });
+    toast({ variant: "destructive", title: "Asset Deleted" });
   };
 
   const handleDeleteAppointment = (appId: string) => {
@@ -225,7 +285,7 @@ export default function AdminPage() {
       ...selectedClient,
       appointments: updatedApps
     });
-    toast({ variant: "destructive", title: "Appointment Removed", description: "The session has been deleted from the record." });
+    toast({ variant: "destructive", title: "Appointment Removed" });
   };
 
   const handleAddInvoice = () => {
@@ -242,7 +302,7 @@ export default function AdminPage() {
       invoices: [...selectedClient.invoices, invoice]
     });
     setNewInvoice({ status: 'Pending' });
-    toast({ title: "Invoice Created", description: `Billing record for $${invoice.amount} issued.` });
+    toast({ title: "Invoice Created" });
   };
 
   const handleSendMessage = () => {
@@ -259,11 +319,9 @@ export default function AdminPage() {
       messages: [...(selectedClient.messages || []), msg]
     };
     updateClient(updatedClient);
-
     handleMessageNotification(selectedClient, newMessage);
-
     setNewMessage("");
-    toast({ title: "Message Sent", description: "Communication delivered and client notified via email." });
+    toast({ title: "Message Sent" });
   };
 
   const deleteClient = (id: string) => {
@@ -306,7 +364,7 @@ export default function AdminPage() {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete Appointment?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Are you sure you want to remove this scheduled session for <span className="font-bold">{app.serviceType}</span>? This action cannot be undone.
+                    Are you sure you want to remove this scheduled session? This action cannot be undone.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -430,9 +488,10 @@ export default function AdminPage() {
                                       <SheetTitle className="text-3xl font-headline">{selectedClient.name || selectedClient.fullName}</SheetTitle>
                                     </SheetHeader>
                                     <Tabs defaultValue="identity">
-                                      <TabsList className="grid grid-cols-5 mb-8">
+                                      <TabsList className="grid grid-cols-6 mb-8">
                                         <TabsTrigger value="identity" title="Settings"><Settings size={16} /></TabsTrigger>
                                         <TabsTrigger value="assets" title="Vault"><Files size={16} /></TabsTrigger>
+                                        <TabsTrigger value="logs" title="Service Logs"><Terminal size={16} /></TabsTrigger>
                                         <TabsTrigger value="appointments" title="Calendar"><CalendarDays size={16} /></TabsTrigger>
                                         <TabsTrigger value="billing" title="Billing"><CreditCard size={16} /></TabsTrigger>
                                         <TabsTrigger value="messages" title="Messages"><MessageSquare size={16} /></TabsTrigger>
@@ -452,7 +511,7 @@ export default function AdminPage() {
 
                                       <TabsContent value="assets" className="space-y-6">
                                         <div className="p-4 bg-secondary/20 rounded-xl border border-border space-y-4">
-                                          <h4 className="font-bold flex items-center gap-2"><Plus size={16} /> Dual-Stage Asset Upload</h4>
+                                          <h4 className="font-bold flex items-center gap-2"><Upload size={16} className="text-accent" /> Upload & Deploy File</h4>
                                           <Input placeholder="Display File Name" value={newAsset.fileName || ""} onChange={e => setNewAsset({...newAsset, fileName: e.target.value})} />
                                           <div className="grid grid-cols-2 gap-4">
                                             <div className="space-y-2">
@@ -483,7 +542,9 @@ export default function AdminPage() {
                                               <SelectItem value="AutoTech">Tech</SelectItem>
                                             </SelectContent>
                                           </Select>
-                                          <Button onClick={handleAddAsset} className="w-full bg-accent text-accent-foreground font-bold">Deploy Assets</Button>
+                                          <Button onClick={handleAddAsset} className="w-full bg-accent text-accent-foreground font-bold h-12 rounded-xl">
+                                            <Upload size={18} className="mr-2" /> Upload File
+                                          </Button>
                                         </div>
                                         <div className="space-y-2">
                                           {selectedClient.assets.map((a, i) => (
@@ -493,7 +554,6 @@ export default function AdminPage() {
                                                   <span className="text-sm font-medium">{a.fileName}</span>
                                                   {a.isDownloadable ? <Eye size={12} className="text-accent" /> : <EyeOff size={12} className="text-muted-foreground" />}
                                                 </div>
-                                                <span className="text-[9px] text-muted-foreground">Portal Preview: {a.watermarkedUrl}</span>
                                               </div>
                                               <div className="flex items-center gap-4">
                                                 <div className="flex items-center gap-2">
@@ -503,7 +563,6 @@ export default function AdminPage() {
                                                     onCheckedChange={() => toggleAssetDownload(a.id!)}
                                                   />
                                                 </div>
-                                                <Badge variant="outline" className="text-[10px] border-accent/20 text-accent">Secured</Badge>
                                                 <Button 
                                                   size="icon" 
                                                   variant="ghost" 
@@ -518,43 +577,89 @@ export default function AdminPage() {
                                         </div>
                                       </TabsContent>
 
+                                      <TabsContent value="logs" className="space-y-6">
+                                        <div className="p-4 bg-secondary/20 rounded-xl border border-border space-y-4">
+                                          <h4 className="font-bold flex items-center gap-2">
+                                            {editingLogId ? <Edit3 size={16} className="text-accent" /> : <Plus size={16} className="text-accent" />}
+                                            {editingLogId ? 'Edit Service Update' : 'New Service Update'}
+                                          </h4>
+                                          <Select value={newLog.type} onValueChange={v => setNewLog({...newLog, type: v as any})}>
+                                            <SelectTrigger><SelectValue placeholder="Type" /></SelectTrigger>
+                                            <SelectContent>
+                                              <SelectItem value="Physical Labor">Physical Labor</SelectItem>
+                                              <SelectItem value="Creative Output">Creative Output</SelectItem>
+                                              <SelectItem value="Tech Services">Tech Services</SelectItem>
+                                            </SelectContent>
+                                          </Select>
+                                          <Textarea 
+                                            placeholder="Details of progress or task completion..." 
+                                            value={newLog.details || ""} 
+                                            onChange={e => setNewLog({...newLog, details: e.target.value})}
+                                            className="min-h-[100px]"
+                                          />
+                                          <div className="flex gap-2">
+                                            <Button onClick={handleAddLog} className="flex-1 bg-accent text-accent-foreground font-bold h-12 rounded-xl">
+                                              {editingLogId ? <><Save size={18} className="mr-2" /> Save Changes</> : <><Plus size={18} className="mr-2" /> Add Log Entry</>}
+                                            </Button>
+                                            {editingLogId && (
+                                              <Button variant="outline" onClick={() => { setEditingLogId(null); setNewLog({ type: 'Physical Labor', details: '' }); }} className="h-12 rounded-xl px-4">
+                                                Cancel
+                                              </Button>
+                                            )}
+                                          </div>
+                                        </div>
+
+                                        <div className="space-y-4">
+                                          {selectedClient.serviceLogs?.map((log) => (
+                                            <div key={log.id} className="p-4 bg-card border rounded-xl flex items-start justify-between group">
+                                              <div className="space-y-1">
+                                                <div className="flex items-center gap-2">
+                                                  <Badge variant="outline" className="text-[10px] uppercase font-bold text-accent border-accent/20">{log.type}</Badge>
+                                                  <span className="text-[10px] text-muted-foreground font-medium">{log.date}</span>
+                                                </div>
+                                                <p className="text-sm leading-relaxed">{log.details}</p>
+                                              </div>
+                                              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-accent" onClick={() => handleEditLog(log)}>
+                                                  <Edit3 size={14} />
+                                                </Button>
+                                                <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => handleDeleteLog(log.id)}>
+                                                  <Trash2 size={14} />
+                                                </Button>
+                                              </div>
+                                            </div>
+                                          ))}
+                                          {(!selectedClient.serviceLogs || selectedClient.serviceLogs.length === 0) && (
+                                            <div className="text-center py-10 border border-dashed rounded-xl italic text-muted-foreground text-sm">
+                                              No service log history.
+                                            </div>
+                                          )}
+                                        </div>
+                                      </TabsContent>
+
                                       <TabsContent value="appointments" className="space-y-6">
                                         <div className="space-y-8">
-                                          {/* Active Sessions */}
                                           <div className="space-y-4">
-                                            <div className="flex items-center justify-between">
-                                              <h4 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">Active Sessions</h4>
-                                              <Badge variant="outline" className="text-[10px] border-primary/20 text-primary">Live Queue</Badge>
-                                            </div>
+                                            <h4 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">Active Sessions</h4>
                                             <div className="space-y-4">
                                               {selectedClient.appointments?.filter(a => a.status === 'Scheduled').length > 0 ? (
                                                 selectedClient.appointments.filter(a => a.status === 'Scheduled').map((app, i) => (
                                                   <AppointmentCard key={i} app={app} />
                                                 ))
                                               ) : (
-                                                <div className="text-center py-8 bg-secondary/10 border border-dashed rounded-xl">
-                                                  <p className="text-xs text-muted-foreground italic">No currently scheduled sessions</p>
-                                                </div>
+                                                <div className="text-center py-8 bg-secondary/10 border border-dashed rounded-xl italic text-xs text-muted-foreground">No active sessions</div>
                                               )}
                                             </div>
                                           </div>
-
-                                          {/* History Log */}
                                           <div className="space-y-4">
-                                            <div className="flex items-center justify-between">
-                                              <h4 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">Appointment History</h4>
-                                              <Badge variant="outline" className="text-[10px] border-muted-foreground/20 text-muted-foreground">Archived</Badge>
-                                            </div>
+                                            <h4 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">Appointment History</h4>
                                             <div className="space-y-4">
                                               {selectedClient.appointments?.filter(a => a.status !== 'Scheduled').length > 0 ? (
                                                 selectedClient.appointments.filter(a => a.status !== 'Scheduled').map((app, i) => (
                                                   <AppointmentCard key={i} app={app} />
                                                 ))
                                               ) : (
-                                                <div className="text-center py-12 border-2 border-dashed border-border rounded-3xl bg-secondary/5">
-                                                  <CalendarDays size={32} className="mx-auto mb-2 opacity-10" />
-                                                  <p className="text-xs text-muted-foreground italic">Empty Appointment Log</p>
-                                                </div>
+                                                <div className="text-center py-12 border-2 border-dashed border-border rounded-3xl bg-secondary/5 italic text-xs text-muted-foreground">Empty Appointment Log</div>
                                               )}
                                             </div>
                                           </div>
@@ -568,40 +673,20 @@ export default function AdminPage() {
                                             <Input type="number" placeholder="Amount ($)" value={newInvoice.amount || ""} onChange={e => setNewInvoice({...newInvoice, amount: Number(e.target.value)})} />
                                             <Input type="date" value={newInvoice.dueDate || ""} onChange={e => setNewInvoice({...newInvoice, dueDate: e.target.value})} />
                                           </div>
-                                          <Button onClick={handleAddInvoice} className="w-full bg-primary text-primary-foreground font-bold">Issue via Stripe</Button>
+                                          <Button onClick={handleAddInvoice} className="w-full bg-primary text-primary-foreground font-bold h-12 rounded-xl">Issue via Stripe</Button>
                                         </div>
-
-                                        <div className="space-y-4">
-                                          <h4 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">Invoice History</h4>
-                                          {selectedClient.invoices.length > 0 ? (
-                                            <Table>
-                                              <TableHeader>
-                                                <TableRow>
-                                                  <TableHead>Amount</TableHead>
-                                                  <TableHead>Due Date</TableHead>
-                                                  <TableHead className="text-right">Status</TableHead>
-                                                </TableRow>
-                                              </TableHeader>
-                                              <TableBody>
-                                                {selectedClient.invoices.map((inv) => (
-                                                  <TableRow key={inv.id}>
-                                                    <TableCell className="font-bold">${inv.amount.toLocaleString()}</TableCell>
-                                                    <TableCell className="text-xs">{inv.dueDate}</TableCell>
-                                                    <TableCell className="text-right">
-                                                      <Badge variant={inv.status === 'Paid' ? 'default' : 'outline'} className={inv.status === 'Paid' ? 'bg-green-500/10 text-green-500 border-green-500/20' : ''}>
-                                                        {inv.status}
-                                                      </Badge>
-                                                    </TableCell>
-                                                  </TableRow>
-                                                ))}
-                                              </TableBody>
-                                            </Table>
-                                          ) : (
-                                            <div className="text-center py-10 border border-dashed rounded-xl text-muted-foreground italic text-sm">
-                                              No past invoices recorded.
-                                            </div>
-                                          )}
-                                        </div>
+                                        <Table>
+                                          <TableHeader><TableRow><TableHead>Amount</TableHead><TableHead>Due</TableHead><TableHead className="text-right">Status</TableHead></TableRow></TableHeader>
+                                          <TableBody>
+                                            {selectedClient.invoices.map((inv) => (
+                                              <TableRow key={inv.id}>
+                                                <TableCell className="font-bold">${inv.amount}</TableCell>
+                                                <TableCell className="text-xs">{inv.dueDate}</TableCell>
+                                                <TableCell className="text-right"><Badge variant={inv.status === 'Paid' ? 'default' : 'outline'}>{inv.status}</Badge></TableCell>
+                                              </TableRow>
+                                            ))}
+                                          </TableBody>
+                                        </Table>
                                       </TabsContent>
 
                                       <TabsContent value="messages" className="space-y-6">
