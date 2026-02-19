@@ -81,7 +81,25 @@ export const clients: Client[] = [
 ];
 
 export const services: Service[] = [
-  { id: 'd1', category: 'Digital', title: 'Web Design & Development', price: 1500, description: 'Creating and launching professional websites.' }
+  // Digital
+  { id: 'd1', category: 'Digital', title: 'Web & Mobile Development', price: 2500, description: 'High-end digital infrastructure built for scale and performance.' },
+  { id: 'd2', category: 'Digital', title: 'Brand Identity Design', price: 1200, description: 'Complete visual language and strategic market positioning.' },
+  { id: 'd3', category: 'Digital', title: 'SEO & Digital Marketing', price: 800, description: 'Strategic growth and search engine visibility optimization.' },
+  
+  // 3D Design
+  { id: 'v1', category: '3D', title: 'Architectural Visualization', price: 1800, description: 'Hyper-realistic 3D renders for property development and marketing.' },
+  { id: 'v2', category: '3D', title: 'Product Prototyping', price: 950, description: 'Digital modeling and 3D printing preparation for hardware.' },
+  { id: 'v3', category: '3D', title: 'Character Design', price: 1100, description: 'Bespoke character modeling and rigging for digital media.' },
+
+  // Property
+  { id: 'p1', category: 'Property', title: 'Estate Maintenance', price: 350, description: 'Professional lawn grooming and exterior property care.' },
+  { id: 'p2', category: 'Property', title: 'Interior Refinement', price: 1500, description: 'Precision drywall repair, painting, and architectural finishing.' },
+  { id: 'p3', category: 'Property', title: 'Landscape Architecture', price: 2200, description: 'Complete outdoor environment design and execution.' },
+
+  // Auto & Tech
+  { id: 't1', category: 'AutoTech', title: 'Mobile Auto Detail', price: 250, description: 'On-site high-end automotive cleaning and protection.' },
+  { id: 't2', category: 'AutoTech', title: 'IT Infrastructure Repair', price: 400, description: 'Specialized repair services for Apple products and network hardware.' },
+  { id: 't3', category: 'AutoTech', title: 'Smart Home Integration', price: 600, description: 'Seamless automation of property security, lighting, and HVAC.' }
 ];
 
 export async function getClientBySlug(slug: string) {
