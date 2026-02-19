@@ -1,37 +1,37 @@
 
-import { getClientBySlug } from "@/lib/db";
-import { notFound } from "next/navigation";
+"use client";
+
+import { useState, useEffect } from "react";
+import { useParams } from "next/navigation";
+import { getClientBySlug, Client } from "@/lib/db";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { Download, ImageIcon, Box, Hammer, Laptop } from "lucide-react";
+import { Download, ImageIcon, Box, Hammer, Laptop, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
+import { Badge } from "@/components/ui/badge";
 
-export default async function DigitalVault({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const client = await getClientBySlug(slug);
+export default function DigitalVault() {
+  const params = useParams();
+  const slug = params.slug as string;
+  const [client, setClient] = useState<Client | null>(null);
 
-  if (!client) notFound();
-
-  const getIcon = (category: string) => {
-    switch (category) {
-      case 'Digital': return <ImageIcon className="w-6 h-6" />;
-      case '3D': return <Box className="w-6 h-6" />;
-      case 'Property': return <Hammer className="w-6 h-6" />;
-      case 'AutoTech': return <Laptop className="w-6 h-6" />;
-      default: return <Box className="w-6 h-6" />;
+  useEffect(() => {
+    async function fetchClient() {
+      const c = await getClientBySlug(slug);
+      if (c) setClient(c);
     }
-  };
+    fetchClient();
+  }, [slug]);
+
+  if (!client) return null;
 
   return (
     <div className="space-y-8">
       <div className="flex justify-between items-end">
         <div>
           <h1 className="text-3xl font-bold font-headline mb-2">Digital Vault</h1>
-          <p className="text-muted-foreground">Secure access to your project assets, renders, and documentation.</p>
+          <p className="text-muted-foreground">Review your project previews. Official files delivered via email after payment.</p>
         </div>
-        <Button variant="outline" className="rounded-full">
-          Download All (.zip)
-        </Button>
       </div>
 
       {client.assets.length > 0 ? (
@@ -40,22 +40,27 @@ export default async function DigitalVault({ params }: { params: Promise<{ slug:
             <Card key={i} className="bg-card border-border overflow-hidden group">
               <div className="h-48 relative bg-secondary/50">
                 <Image 
-                  src={`https://picsum.photos/seed/${i + 10}/400/300`} 
+                  src={asset.watermarkedUrl} 
                   alt={asset.fileName}
                   fill
                   className="object-cover opacity-60 group-hover:opacity-100 transition-opacity"
                 />
-                <div className="absolute top-4 left-4 p-2 bg-background/80 backdrop-blur-md rounded-lg">
-                  {getIcon(asset.category)}
+                <div className="absolute top-4 right-4">
+                  <Badge className="bg-background/80 backdrop-blur-md text-[10px] text-muted-foreground border-none">
+                    WATERMARKED PREVIEW
+                  </Badge>
                 </div>
               </div>
               <CardContent className="p-4">
                 <h4 className="font-semibold truncate">{asset.fileName}</h4>
-                <p className="text-xs text-muted-foreground uppercase tracking-widest mt-1">{asset.category}</p>
+                <div className="flex items-center gap-2 mt-2">
+                  <Lock size={12} className="text-accent" />
+                  <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Official File Delivered Post-Payment</span>
+                </div>
               </CardContent>
               <CardFooter className="p-4 pt-0">
-                <Button className="w-full bg-secondary hover:bg-primary hover:text-primary-foreground transition-all gap-2">
-                  <Download size={16} /> Download
+                <Button className="w-full bg-secondary hover:bg-primary hover:text-primary-foreground transition-all gap-2 cursor-not-allowed opacity-50">
+                  <Download size={16} /> Download Locked
                 </Button>
               </CardFooter>
             </Card>
@@ -65,7 +70,6 @@ export default async function DigitalVault({ params }: { params: Promise<{ slug:
         <div className="text-center py-20 bg-secondary/10 border-2 border-dashed border-border rounded-3xl">
           <Box className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
           <h3 className="text-xl font-semibold font-headline">Vault Empty</h3>
-          <p className="text-muted-foreground">Digital assets will appear here once your project hits the delivery phase.</p>
         </div>
       )}
     </div>
