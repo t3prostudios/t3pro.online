@@ -1,0 +1,41 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "creative-design",
+      "description": "Digital Design Services",
+      "imageUrl": "https://picsum.photos/seed/design1/600/400",
+      "imageHint": "digital design"
+    },
+    {
+      "id": "construction",
+      "description": "Home Construction Services",
+      "imageUrl": "https://picsum.photos/seed/const1/600/400",
+      "imageHint": "construction house"
+    },
+    {
+      "id": "auto-repair",
+      "description": "Auto Repair and Maintenance",
+      "imageUrl": "https://picsum.photos/seed/auto1/600/400",
+      "imageHint": "auto repair"
+    },
+    {
+      "id": "tech-repair",
+      "description": "Tech and Electronics Repair",
+      "imageUrl": "https://picsum.photos/seed/tech1/600/400",
+      "imageHint": "technology repair"
+    },
+    {
+      "id": "asset-3d-render",
+      "description": "3D Render Output",
+      "imageUrl": "https://picsum.photos/seed/render1/400/400",
+      "imageHint": "3d render"
+    },
+    {
+      "id": "asset-blueprint",
+      "description": "Architectural Blueprint",
+      "imageUrl": "https://picsum.photos/seed/blue1/400/400",
+      "imageHint": "blueprint"
+    }
+  ]
+}
