@@ -2,14 +2,14 @@
 export interface Project {
   title: string;
   status: 'In Progress' | 'Completed' | 'Planning';
-  type: 'Creative' | 'Home' | 'Auto' | 'Tech';
+  type: 'Digital' | '3D' | 'Property' | 'AutoTech';
   lastUpdated: string;
 }
 
 export interface Asset {
   fileName: string;
   downloadUrl: string;
-  category: string;
+  category: 'Digital' | '3D' | 'Property' | 'AutoTech';
 }
 
 export interface Invoice {
@@ -31,7 +31,7 @@ export interface Client {
 
 export interface Service {
   id: string;
-  category: 'Creative' | 'Home' | 'Auto' | 'Tech';
+  category: 'Digital' | '3D' | 'Property' | 'AutoTech';
   title: string;
   price: number;
   description: string;
@@ -44,12 +44,12 @@ export const clients: Client[] = [
     slug: 'aetheris-dynamics',
     passcode: '1234',
     projects: [
-      { title: 'Brand Identity Overhaul', status: 'In Progress', type: 'Creative', lastUpdated: '2023-10-24' },
-      { title: 'Server Maintenance', status: 'Completed', type: 'Tech', lastUpdated: '2023-10-15' }
+      { title: 'Brand Identity Overhaul', status: 'In Progress', type: 'Digital', lastUpdated: '2023-10-24' },
+      { title: 'Server Maintenance', status: 'Completed', type: 'AutoTech', lastUpdated: '2023-10-15' }
     ],
     assets: [
-      { fileName: 'Logo_Final_V1.png', downloadUrl: '#', category: 'Creative' },
-      { fileName: 'Stationery_Mockup.pdf', downloadUrl: '#', category: 'Creative' }
+      { fileName: 'Logo_Final_V1.png', downloadUrl: '#', category: 'Digital' },
+      { fileName: 'Stationery_Mockup.pdf', downloadUrl: '#', category: 'Digital' }
     ],
     invoices: [
       { amount: 1500, dueDate: '2023-11-01', status: 'Pending', stripeLink: '#' }
@@ -61,10 +61,10 @@ export const clients: Client[] = [
     slug: 'blackwood-estates',
     passcode: '5678',
     projects: [
-      { title: 'Deck Reconstruction', status: 'In Progress', type: 'Home', lastUpdated: '2023-10-20' }
+      { title: 'Deck Reconstruction', status: 'In Progress', type: 'Property', lastUpdated: '2023-10-20' }
     ],
     assets: [
-      { fileName: 'Deck_Blueprint.pdf', downloadUrl: '#', category: 'Home' }
+      { fileName: 'Deck_Blueprint.pdf', downloadUrl: '#', category: 'Property' }
     ],
     invoices: [
       { amount: 4500, dueDate: '2023-10-15', status: 'Paid', stripeLink: '#' }
@@ -76,7 +76,7 @@ export const clients: Client[] = [
     slug: 'carbon-customs',
     passcode: '9999',
     projects: [
-      { title: 'Fleet Tuning', status: 'Planning', type: 'Auto', lastUpdated: '2023-10-22' }
+      { title: 'Fleet Tuning', status: 'Planning', type: 'AutoTech', lastUpdated: '2023-10-22' }
     ],
     assets: [],
     invoices: []
@@ -84,12 +84,25 @@ export const clients: Client[] = [
 ];
 
 export const services: Service[] = [
-  { id: 's1', category: 'Creative', title: '3D Architectural Visualization', price: 1200, description: 'High-end 3D renders for modern residential and commercial properties.' },
-  { id: 's2', category: 'Home', title: 'Professional Pressure Washing', price: 250, description: 'Industrial grade cleaning for driveways, siding, and decks.' },
-  { id: 's3', category: 'Auto', title: 'Ceramic Coating & Detailing', price: 800, description: 'Premium surface protection with long-lasting gloss and hydrophobic properties.' },
-  { id: 's4', category: 'Tech', title: 'Micro-Soldering Repair', price: 150, description: 'Precision repair for mobile logic boards and circuit components.' },
-  { id: 's5', category: 'Creative', title: 'Premium Branding Package', price: 2500, description: 'Complete identity system including logo, typography, and strategy.' },
-  { id: 's6', category: 'Home', title: 'Smart Home Integration', price: 450, description: 'Seamless control for lighting, climate, and security systems.' }
+  // 1. Digital & Creative Studio
+  { id: 'd1', category: 'Digital', title: 'Web Design & Development', price: 1500, description: 'Creating and launching professional, responsive websites tailored to your brand.' },
+  { id: 'd2', category: 'Digital', title: 'Graphic Design', price: 500, description: 'Custom visuals and branding assets for modern businesses.' },
+  { id: 'd3', category: 'Digital', title: 'Business Cards', price: 150, description: 'Professional, print-ready business card designs.' },
+  { id: 'd4', category: 'Digital', title: 'Flyers & Posters', price: 200, description: 'Promotional materials for events or business marketing.' },
+  { id: 'd5', category: 'Digital', title: 'Commercials', price: 2000, description: 'Video production and editing for high-impact advertisements.' },
+  
+  // 2. 3D Design & Visualization
+  { id: 'v1', category: '3D', title: '3D Drafting', price: 800, description: 'Technical drawings and structural modeling for engineering and architecture.' },
+  { id: 'v2', category: '3D', title: 'Photo-Realistic Renders', price: 1200, description: 'High-end architectural or product visualizations with lifelike quality.' },
+  
+  // 3. Home & Property Maintenance
+  { id: 'p1', category: 'Property', title: 'Full Service Yard Grooming', price: 100, description: 'Complete lawn care and landscaping maintenance for your property.' },
+  { id: 'p2', category: 'Property', title: 'Pressure Washing', price: 250, description: 'Deep cleaning for exterior walls, siding, and driveways.' },
+  { id: 'p3', category: 'Property', title: 'Drywall & Painting', price: 1500, description: 'Interior repair, installation, and professional painting finishes.' },
+  
+  // 4. Auto & Tech Services
+  { id: 'a1', category: 'AutoTech', title: 'Car Detailing & Washing', price: 150, description: 'Deep cleaning and meticulous exterior washing for your vehicle.' },
+  { id: 'a2', category: 'AutoTech', title: 'iPad Screen Repair', price: 120, description: 'Specialized glass and LCD replacement for iPad tablets.' }
 ];
 
 export async function getClientBySlug(slug: string) {

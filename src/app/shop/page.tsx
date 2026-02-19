@@ -3,7 +3,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { ArrowLeft, Filter, Sparkles, Home, Car, Cpu } from "lucide-react";
+import { ArrowLeft, Sparkles, Box, Home, Smartphone } from "lucide-react";
 import { services } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,26 +19,37 @@ export default function ShopPage() {
     return services.filter(s => s.category === activeCategory);
   }, [activeCategory]);
 
-  const categories = ["All", "Creative", "Home", "Auto", "Tech"];
+  const categories = [
+    { id: "All", label: "All" },
+    { id: "Digital", label: "Digital & Creative" },
+    { id: "3D", label: "3D & Visualization" },
+    { id: "Property", label: "Property Care" },
+    { id: "AutoTech", label: "Auto & Tech" }
+  ];
 
-  const getCategoryImage = (category: string) => {
+  const getCategoryImage = (category: string, index: number) => {
     switch (category) {
-      case 'Creative': return "https://picsum.photos/seed/creative/600/400";
-      case 'Home': return "https://picsum.photos/seed/construction/600/400";
-      case 'Auto': return "https://picsum.photos/seed/auto/600/400";
-      case 'Tech': return "https://picsum.photos/seed/tech/600/400";
-      default: return "https://picsum.photos/seed/praxis/600/400";
+      case 'Digital': return `https://picsum.photos/seed/digital-${index}/600/400`;
+      case '3D': return `https://picsum.photos/seed/3d-${index}/600/400`;
+      case 'Property': return `https://picsum.photos/seed/property-${index}/600/400`;
+      case 'AutoTech': return `https://picsum.photos/seed/tech-${index}/600/400`;
+      default: return `https://picsum.photos/seed/praxis-${index}/600/400`;
     }
   };
 
   const getCategoryIcon = (category: string) => {
     switch (category) {
-      case 'Creative': return <Sparkles size={16} />;
-      case 'Home': return <Home size={16} />;
-      case 'Auto': return <Car size={16} />;
-      case 'Tech': return <Cpu size={16} />;
+      case 'Digital': return <Sparkles size={16} />;
+      case '3D': return <Box size={16} />;
+      case 'Property': return <Home size={16} />;
+      case 'AutoTech': return <Smartphone size={16} />;
       default: return null;
     }
+  };
+
+  const getCategoryLabel = (category: string) => {
+    const found = categories.find(c => c.id === category);
+    return found ? found.label : category;
   };
 
   return (
@@ -55,8 +66,8 @@ export default function ShopPage() {
           <Tabs value={activeCategory} onValueChange={setActiveCategory} className="w-auto">
             <TabsList className="bg-secondary/50 rounded-full h-12 px-2">
               {categories.map(cat => (
-                <TabsTrigger key={cat} value={cat} className="rounded-full px-6 data-[state=active]:bg-accent data-[state=active]:text-accent-foreground">
-                  {cat}
+                <TabsTrigger key={cat.id} value={cat.id} className="rounded-full px-6 data-[state=active]:bg-accent data-[state=active]:text-accent-foreground">
+                  {cat.label}
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -75,18 +86,18 @@ export default function ShopPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredServices.map((service) => (
+          {filteredServices.map((service, index) => (
             <Card key={service.id} className="bg-card border-border overflow-hidden group hover:shadow-2xl hover:shadow-accent/5 transition-all duration-500 rounded-3xl">
               <div className="h-64 relative overflow-hidden">
                 <Image 
-                  src={getCategoryImage(service.category)}
+                  src={getCategoryImage(service.category, index)}
                   alt={service.title}
                   fill
                   className="object-cover group-hover:scale-110 transition-transform duration-700 opacity-80"
                 />
                 <div className="absolute top-4 left-4">
                   <Badge className="bg-background/90 text-foreground backdrop-blur-md px-3 py-1 flex items-center gap-2 border-none">
-                    {getCategoryIcon(service.category)} {service.category}
+                    {getCategoryIcon(service.category)} {getCategoryLabel(service.category)}
                   </Badge>
                 </div>
               </div>
@@ -96,7 +107,7 @@ export default function ShopPage() {
                 </div>
               </CardHeader>
               <CardContent className="pb-6">
-                <p className="text-muted-foreground text-sm leading-relaxed mb-4">
+                <p className="text-muted-foreground text-sm leading-relaxed mb-4 min-h-[40px]">
                   {service.description}
                 </p>
                 <div className="text-3xl font-bold font-headline text-accent">

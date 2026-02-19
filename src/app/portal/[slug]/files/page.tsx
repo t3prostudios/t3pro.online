@@ -2,7 +2,7 @@
 import { getClientBySlug } from "@/lib/db";
 import { notFound } from "next/navigation";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { Download, FileText, ImageIcon, Box, FileCode } from "lucide-react";
+import { Download, ImageIcon, Box, Hammer, Laptop } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 
@@ -13,10 +13,11 @@ export default async function DigitalVault({ params }: { params: Promise<{ slug:
   if (!client) notFound();
 
   const getIcon = (category: string) => {
-    switch (category.toLowerCase()) {
-      case 'creative': return <ImageIcon className="w-6 h-6" />;
-      case 'home': return <FileText className="w-6 h-6" />;
-      case 'tech': return <FileCode className="w-6 h-6" />;
+    switch (category) {
+      case 'Digital': return <ImageIcon className="w-6 h-6" />;
+      case '3D': return <Box className="w-6 h-6" />;
+      case 'Property': return <Hammer className="w-6 h-6" />;
+      case 'AutoTech': return <Laptop className="w-6 h-6" />;
       default: return <Box className="w-6 h-6" />;
     }
   };
