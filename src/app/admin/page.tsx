@@ -17,7 +17,8 @@ import {
   Download,
   CalendarDays,
   CheckCircle2,
-  XCircle
+  XCircle,
+  Clock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -324,10 +325,17 @@ export default function AdminPage() {
                                       <h4 className="font-bold">Scheduled Site Visits</h4>
                                       {selectedClient.appointments.length > 0 ? selectedClient.appointments.map((app) => (
                                         <div key={app.id} className="flex items-center justify-between p-4 bg-card border rounded-xl shadow-sm">
-                                          <div>
-                                            <p className="font-bold">{app.serviceType}</p>
-                                            <p className="text-xs text-muted-foreground">Scheduled Date: {app.date}</p>
-                                            <Badge variant="outline" className="mt-2">{app.status}</Badge>
+                                          <div className="flex items-center gap-4">
+                                            <div className="p-2 bg-primary/10 rounded-lg">
+                                              <CalendarDays size={20} className="text-primary" />
+                                            </div>
+                                            <div>
+                                              <p className="font-bold">{app.serviceType}</p>
+                                              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                                <Clock size={12} /> {app.date} at {app.time}
+                                              </div>
+                                              <Badge variant="outline" className="mt-2">{app.status}</Badge>
+                                            </div>
                                           </div>
                                           <div className="flex gap-2">
                                             <Button size="sm" variant="outline" className="text-green-500 hover:bg-green-500/10" onClick={() => updateAppointmentStatus(app.id, 'Completed')}>

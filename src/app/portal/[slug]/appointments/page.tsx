@@ -15,11 +15,18 @@ import { format } from "date-fns";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
+const timeSlots = [
+  "08:00 AM", "09:00 AM", "10:00 AM", "11:00 AM",
+  "12:00 PM", "01:00 PM", "02:00 PM", "03:00 PM",
+  "04:00 PM", "05:00 PM"
+];
+
 export default function AppointmentsPage() {
   const params = useParams();
   const slug = params.slug as string;
   const [client, setClient] = useState<Client | null>(null);
   const [date, setDate] = useState<Date | undefined>(new Date());
+  const [time, setTime] = useState<string>("");
   const [service, setService] = useState<string>("");
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const { toast } = useToast();
@@ -36,11 +43,11 @@ export default function AppointmentsPage() {
   }, [slug]);
 
   const handleSchedule = () => {
-    if (!date || !service) {
+    if (!date || !service || !time) {
       toast({
         variant: "destructive",
         title: "Missing Information",
-        description: "Please select a service and a date for your appointment.",
+        description: "Please select a service, a date, and a time for your appointment.",
       });
       return;
     }
@@ -49,16 +56,17 @@ export default function AppointmentsPage() {
       id: Math.random().toString(36).substr(2, 9),
       serviceType: service as any,
       date: format(date, "yyyy-MM-dd"),
+      time: time,
       status: 'Scheduled'
     };
 
     setAppointments([newAppointment, ...appointments]);
     setService("");
-    // The date remains selected as per user request until after confirmation.
+    setTime("");
     
     toast({
       title: "Appointment Scheduled",
-      description: `Your ${service} appointment is set for ${format(date, "PPP")}.`,
+      description: `Your ${service} appointment is set for ${format(date, "PPP")} at ${time}.`,
     });
   };
 
@@ -77,7 +85,7 @@ export default function AppointmentsPage() {
           <Card className="bg-card border-border shadow-xl">
             <CardHeader>
               <CardTitle className="font-headline text-xl">Schedule New Session</CardTitle>
-              <CardDescription>Select a service and date for our team to visit.</CardDescription>
+              <CardDescription>Select a service, date, and time for our team to visit.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-2">
@@ -122,6 +130,20 @@ export default function AppointmentsPage() {
                 </Popover>
               </div>
 
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Pick a Time</label>
+                <Select value={time} onValueChange={setTime}>
+                  <SelectTrigger className="w-full h-12 rounded-xl">
+                    <SelectValue placeholder="Choose a time slot..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {timeSlots.map((slot) => (
+                      <SelectItem key={slot} value={slot}>{slot}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
               <Button onClick={handleSchedule} className="w-full bg-accent text-accent-foreground font-bold h-12 rounded-xl">
                 Confirm Appointment
               </Button>
@@ -147,7 +169,7 @@ export default function AppointmentsPage() {
                       <div>
                         <h4 className="font-bold">{app.serviceType}</h4>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
-                          <Clock size={12} /> {app.date}
+                          <Clock size={12} /> {app.date} at {app.time}
                         </div>
                       </div>
                     </div>
