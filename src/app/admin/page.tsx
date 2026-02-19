@@ -26,6 +26,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription, 
+  DialogFooter, 
+  DialogTrigger 
+} from '@/components/ui/dialog';
 import { clients as initialClients, Client, Asset, Invoice, Appointment } from '@/lib/db';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
@@ -41,7 +50,11 @@ export default function AdminPage() {
   const [selectedClient, setSelectedClient] = useState<AdminClient | null>(null);
   const { toast } = useToast();
 
-  // New Item States
+  // New Client State
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [newClientData, setNewClientData] = useState({ name: '', slug: '', passcode: '' });
+
+  // New Item States for Management
   const [newAsset, setNewAsset] = useState<Partial<Asset>>({ category: 'Digital' });
   const [newInvoice, setNewInvoice] = useState<Partial<Invoice>>({ status: 'Pending' });
   const [newMessage, setNewMessage] = useState("");
@@ -49,6 +62,30 @@ export default function AdminPage() {
   const updateClient = (updatedClient: AdminClient) => {
     setClients(prev => prev.map(c => c.id === updatedClient.id ? updatedClient : c));
     setSelectedClient(updatedClient);
+  };
+
+  const handleAddClient = () => {
+    if (!newClientData.name || !newClientData.slug || !newClientData.passcode) {
+      toast({ variant: "destructive", title: "Missing Information", description: "All fields are required to create a new profile." });
+      return;
+    }
+
+    const newClient: AdminClient = {
+      id: Math.random().toString(36).substr(2, 9),
+      name: newClientData.name,
+      slug: newClientData.slug,
+      passcode: newClientData.passcode,
+      projects: [],
+      assets: [],
+      invoices: [],
+      appointments: [],
+      messages: []
+    };
+
+    setClients(prev => [...prev, newClient]);
+    setIsAddDialogOpen(false);
+    setNewClientData({ name: '', slug: '', passcode: '' });
+    toast({ title: "Client Created", description: `${newClient.name} has been added to the directory.` });
   };
 
   const handleAddAsset = () => {
@@ -124,9 +161,57 @@ export default function AdminPage() {
             <h1 className="text-4xl font-bold font-headline tracking-tight">Admin Terminal</h1>
           </div>
         </div>
-        <Button className="rounded-full bg-accent text-accent-foreground font-bold px-6">
-          <Plus size={18} className="mr-2" /> New Client
-        </Button>
+
+        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+          <DialogTrigger asChild>
+            <Button className="rounded-full bg-accent text-accent-foreground font-bold px-6">
+              <Plus size={18} className="mr-2" /> New Client
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle className="text-2xl font-headline">Register Organization</DialogTitle>
+              <DialogDescription>Add a new partner to the Praxis Connect environment.</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Organization Name</label>
+                <Input 
+                  placeholder="e.g. Acme Corporation" 
+                  value={newClientData.name}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    const slug = name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+                    setNewClientData({ ...newClientData, name, slug });
+                  }}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Portal Slug (URL path)</label>
+                <div className="flex items-center gap-2">
+                  <span className="text-muted-foreground text-xs">/portal/</span>
+                  <Input 
+                    placeholder="acme-corp" 
+                    value={newClientData.slug}
+                    onChange={(e) => setNewClientData({ ...newClientData, slug: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Access Passcode</label>
+                <Input 
+                  placeholder="e.g. 8888" 
+                  value={newClientData.passcode}
+                  onChange={(e) => setNewClientData({ ...newClientData, passcode: e.target.value })}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>Cancel</Button>
+              <Button onClick={handleAddClient} className="bg-accent text-accent-foreground font-bold">Deploy Portal</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </header>
 
       <main className="max-w-6xl mx-auto space-y-8">
