@@ -1,4 +1,3 @@
-
 export interface Project {
   title: string;
   status: 'In Progress' | 'Completed' | 'Planning';
@@ -57,30 +56,8 @@ export interface Service {
   features: string[];
 }
 
-export const clients: Client[] = [
-  {
-    id: '1',
-    name: 'Aetheris Dynamics',
-    fullName: 'Jane Doe',
-    email: 'jane@aetheris.com',
-    phoneNumber: '555-0101',
-    slug: 'aetheris-dynamics',
-    passcode: '1234',
-    projects: [
-      { title: 'Brand Identity Overhaul', status: 'In Progress', type: 'Digital', lastUpdated: '2023-10-24' },
-      { title: 'Server Maintenance', status: 'Completed', type: 'AutoTech', lastUpdated: '2023-10-15' }
-    ],
-    assets: [
-      { id: 'ast1', fileName: 'Logo_Final_Preview.png', watermarkedUrl: 'https://picsum.photos/seed/watermark/400/300', officialUrl: 'https://picsum.photos/seed/hq/400/300', category: 'Digital', isDownloadable: false }
-    ],
-    invoices: [
-      { id: 'inv1', amount: 1500, dueDate: '2023-11-01', status: 'Pending', stripeLink: '#' }
-    ],
-    appointments: [
-      { id: 'ap1', serviceType: 'iPad Screen Repair', date: '2023-11-15', time: '10:00 AM', status: 'Scheduled', notes: 'Office iPad Pro 12.9" with cracked screen.' }
-    ]
-  }
-];
+// Static clients list is now empty as profiles are managed via Firestore
+export const clients: Client[] = [];
 
 export const services: Service[] = [
   // 1. Digital & Creative Studio
