@@ -51,6 +51,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { handleMessageNotification } from '@/lib/integrations';
+import { cn } from '@/lib/utils';
 
 interface AdminClient extends Client {
   messages?: { id: string; text: string; date: string; sender: 'Admin' | 'Client' }[];
@@ -194,6 +195,37 @@ export default function AdminPage() {
     setClients(prev => prev.filter(c => c.id !== id));
     toast({ variant: "destructive", title: "Client Deleted" });
   };
+
+  const AppointmentCard = ({ app }: { app: Appointment }) => (
+    <div className="flex items-center justify-between p-4 bg-secondary/20 border rounded-xl group hover:border-accent/30 transition-all">
+      <div className="flex flex-col gap-1 w-full">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-sm">{app.serviceType}</span>
+            <Badge variant="outline" className={cn(
+              "text-[10px] h-5",
+              app.status === 'Completed' ? "border-green-500/30 text-green-500" : 
+              app.status === 'Cancelled' ? "border-destructive/30 text-destructive" : 
+              "border-primary/30 text-primary"
+            )}>
+              {app.status}
+            </Badge>
+          </div>
+          <div className="flex items-center gap-3 text-[10px] text-muted-foreground font-medium">
+            <span className="flex items-center gap-1"><CalendarDays size={10} /> {app.date}</span>
+            <span className="flex items-center gap-1"><Clock size={10} /> {app.time}</span>
+          </div>
+        </div>
+        {app.notes && (
+          <div className="mt-2 p-3 bg-background/50 rounded-lg border-l-2 border-accent/30">
+            <p className="text-[10px] text-muted-foreground italic leading-relaxed">
+              "{app.notes}"
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-background p-6 md:p-12">
@@ -373,39 +405,45 @@ export default function AdminPage() {
                                       </TabsContent>
 
                                       <TabsContent value="appointments" className="space-y-6">
-                                        <div className="space-y-4">
-                                          {selectedClient.appointments && selectedClient.appointments.length > 0 ? (
-                                            selectedClient.appointments.map((app, i) => (
-                                              <div key={i} className="flex items-center justify-between p-4 bg-secondary/20 border rounded-xl group hover:border-accent/30 transition-all">
-                                                <div className="flex flex-col gap-1 w-full">
-                                                  <div className="flex items-center justify-between">
-                                                    <div className="flex items-center gap-2">
-                                                      <span className="font-bold text-sm">{app.serviceType}</span>
-                                                      <Badge variant="outline" className="text-[10px] h-5 border-primary/30 text-primary">
-                                                        {app.status}
-                                                      </Badge>
-                                                    </div>
-                                                    <div className="flex items-center gap-3 text-[10px] text-muted-foreground font-medium">
-                                                      <span className="flex items-center gap-1"><CalendarDays size={10} /> {app.date}</span>
-                                                      <span className="flex items-center gap-1"><Clock size={10} /> {app.time}</span>
-                                                    </div>
-                                                  </div>
-                                                  {app.notes && (
-                                                    <div className="mt-2 p-3 bg-background/50 rounded-lg border-l-2 border-accent/30">
-                                                      <p className="text-[10px] text-muted-foreground italic leading-relaxed">
-                                                        "{app.notes}"
-                                                      </p>
-                                                    </div>
-                                                  )}
-                                                </div>
-                                              </div>
-                                            ))
-                                          ) : (
-                                            <div className="text-center py-20 text-muted-foreground italic border-2 border-dashed rounded-3xl">
-                                              <CalendarDays size={32} className="mx-auto mb-2 opacity-20" />
-                                              <p className="text-sm">No scheduled sessions</p>
+                                        <div className="space-y-8">
+                                          {/* Active Sessions */}
+                                          <div className="space-y-4">
+                                            <div className="flex items-center justify-between">
+                                              <h4 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">Active Sessions</h4>
+                                              <Badge variant="outline" className="text-[10px] border-primary/20 text-primary">Live Queue</Badge>
                                             </div>
-                                          )}
+                                            <div className="space-y-4">
+                                              {selectedClient.appointments?.filter(a => a.status === 'Scheduled').length > 0 ? (
+                                                selectedClient.appointments.filter(a => a.status === 'Scheduled').map((app, i) => (
+                                                  <AppointmentCard key={i} app={app} />
+                                                ))
+                                              ) : (
+                                                <div className="text-center py-8 bg-secondary/10 border border-dashed rounded-xl">
+                                                  <p className="text-xs text-muted-foreground italic">No currently scheduled sessions</p>
+                                                </div>
+                                              )}
+                                            </div>
+                                          </div>
+
+                                          {/* History Log */}
+                                          <div className="space-y-4">
+                                            <div className="flex items-center justify-between">
+                                              <h4 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">Appointment History</h4>
+                                              <Badge variant="outline" className="text-[10px] border-muted-foreground/20 text-muted-foreground">Archived</Badge>
+                                            </div>
+                                            <div className="space-y-4">
+                                              {selectedClient.appointments?.filter(a => a.status !== 'Scheduled').length > 0 ? (
+                                                selectedClient.appointments.filter(a => a.status !== 'Scheduled').map((app, i) => (
+                                                  <AppointmentCard key={i} app={app} />
+                                                ))
+                                              ) : (
+                                                <div className="text-center py-12 border-2 border-dashed border-border rounded-3xl bg-secondary/5">
+                                                  <CalendarDays size={32} className="mx-auto mb-2 opacity-10" />
+                                                  <p className="text-xs text-muted-foreground italic">Empty Appointment Log</p>
+                                                </div>
+                                              )}
+                                            </div>
+                                          </div>
                                         </div>
                                       </TabsContent>
 
