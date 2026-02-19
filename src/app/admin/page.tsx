@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -151,6 +150,16 @@ export default function AdminPage() {
       assets: updatedAssets
     });
     toast({ title: "Download Access Updated" });
+  };
+
+  const handleDeleteAsset = (assetId: string) => {
+    if (!selectedClient) return;
+    const updatedAssets = selectedClient.assets.filter(a => a.id !== assetId);
+    updateClient({
+      ...selectedClient,
+      assets: updatedAssets
+    });
+    toast({ variant: "destructive", title: "Asset Deleted", description: "The file has been removed from the client's vault." });
   };
 
   const handleAddInvoice = () => {
@@ -381,7 +390,7 @@ export default function AdminPage() {
                                         </div>
                                         <div className="space-y-2">
                                           {selectedClient.assets.map((a, i) => (
-                                            <div key={i} className="flex items-center justify-between p-3 bg-card border rounded-lg">
+                                            <div key={i} className="flex items-center justify-between p-3 bg-card border rounded-lg group/asset">
                                               <div className="flex flex-col">
                                                 <div className="flex items-center gap-2">
                                                   <span className="text-sm font-medium">{a.fileName}</span>
@@ -398,6 +407,14 @@ export default function AdminPage() {
                                                   />
                                                 </div>
                                                 <Badge variant="outline" className="text-[10px] border-accent/20 text-accent">Secured</Badge>
+                                                <Button 
+                                                  size="icon" 
+                                                  variant="ghost" 
+                                                  className="h-8 w-8 text-muted-foreground hover:text-destructive transition-colors"
+                                                  onClick={() => handleDeleteAsset(a.id!)}
+                                                >
+                                                  <Trash2 size={14} />
+                                                </Button>
                                               </div>
                                             </div>
                                           ))}
