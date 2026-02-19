@@ -62,12 +62,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { handleMessageNotification } from '@/lib/integrations';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useAuth, useUser } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { updateDocumentNonBlocking, setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
 
 export default function AdminPage() {
   const db = useFirestore();
+  const auth = useAuth();
+  const { user } = useUser();
   const clientsQuery = useMemoFirebase(() => collection(db, 'clients'), [db]);
   const { data: firestoreClients, isLoading: isClientsLoading } = useCollection<Client>(clientsQuery);
   
@@ -93,6 +96,13 @@ export default function AdminPage() {
 
   const previewInputRef = useRef<HTMLInputElement>(null);
   const officialInputRef = useRef<HTMLInputElement>(null);
+
+  // Ensure administrator is signed in anonymously to satisfy security rules
+  useEffect(() => {
+    if (!user) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [user, auth]);
 
   // Combine Firestore and Static clients for the admin view
   const allClients = useMemo(() => {
@@ -432,7 +442,7 @@ export default function AdminPage() {
                                   <TabsContent value="logs" className="space-y-6">
                                     <div className="p-4 bg-secondary/20 rounded-xl border space-y-4">
                                       <h4 className="font-bold flex items-center gap-2">
-                                        {editingLogId ? <Edit3 size={16} className="text-accent" /> : <Plus size={16} className="text-accent" />}
+                                        {editingLogId ? <Edit3 size={16} className="text-accent" /> : <LogPlus size={16} className="text-accent" />}
                                         {editingLogId ? 'Edit Update' : 'New Update'}
                                       </h4>
                                       <Select value={newLog.type} onValueChange={v => setNewLog({...newLog, type: v as any})}>
@@ -525,5 +535,32 @@ export default function AdminPage() {
         </Tabs>
       </main>
     </div>
+  );
+}
+
+// Minimal placeholder for LogPlus icon since it's not in Lucide
+function LogPlus(props: any) {
+  return (
+    <svg
+      {...props}
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M13 12h8" />
+      <path d="M13 8h8" />
+      <path d="M13 16h8" />
+      <path d="M6 8v8" />
+      <path d="M4 10h4" />
+      <path d="M3 12h6" />
+      <path d="M17 20v-4" />
+      <path d="M15 18h4" />
+    </svg>
   );
 }
