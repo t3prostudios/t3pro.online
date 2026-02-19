@@ -117,8 +117,8 @@ export const services: Service[] = [
     title: 'Brand Design', 
     price: 3500, 
     description: 'Comprehensive brand strategy, identity, and visual design.',
-    detailedDescription: 'Our Brand Design service is a three-pillar approach to building a professional market presence.\n\n1. Brand Strategy (The Foundation): Before designing, we define the "soul" of the brand through Market Research, Target Audience personas, and a clear Brand Purpose & Mission.\n\n2. Brand Identity (The Personality): We craft the verbal side of the brand, including Brand Naming, punchy Taglines, and a consistent Tone of Voice.\n\n3. Visual Identity (The Face): The sensory experience of the brand, featuring a complete Logo Suite (primary, mark, and wordmark), psychology-backed Color Palettes, and Typography guidelines.',
-    features: ['Market Research & Strategy', 'Brand Naming & Messaging', 'Complete Logo Suite', 'Typography & Color Systems', 'Imagery & Pattern Guidelines']
+    detailedDescription: 'Our Brand Design service is a comprehensive three-pillar approach to establishing a high-end market presence:\n\n1. Brand Strategy (The Foundation): Before designing, we define the "soul" of the brand. We conduct Market Research to find your "gap" in the market, define Target Audience personas, and establish your Brand Purpose, Mission, Values, and a sharp Positioning Statement.\n\n2. Brand Identity (The Personality): This is the verbal side of your brand—how you sound when you speak. We handle Brand Naming, Tagline/Slogan development, and establish a consistent Tone of Voice and Messaging Pillars for all platforms.\n\n3. Visual Identity (The Face): The sensory experience. We deliver a complete Logo Suite (primary, mark, wordmark), a psychology-backed Color Palette, Typography pairings, and an Imagery Style guide with textures and patterns that make the brand feel finished.',
+    features: ['Full Brand Strategy', 'Verbal Identity & Messaging', 'Complete Logo Suite', 'Color & Typography Systems', 'Imagery & Texture Guidelines']
   },
   { 
     id: 'd3', 
