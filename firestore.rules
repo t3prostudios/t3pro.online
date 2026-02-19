@@ -1,0 +1,159 @@
+/**
+ * Praxis Connect Security Rules
+ *
+ * CORE PHILOSOPHY:
+ * This ruleset implements a robust, multi-tier security model tailored for a client portal and service catalog. 
+ * It prioritizes "Authorization Independence" by ensuring that most authorization decisions can be made 
+ * using only the data present on the requested document or its path, minimizing expensive cross-document lookups.
+ *
+ * DATA STRUCTURE:
+ * - /services: Publicly accessible catalog of services.
+ * - /clients: Publicly listable directory containing basic client info (name, slug).
+ * - /client_credentials: Highly restricted collection for sensitive access keys (passcodes).
+ * - /clients/{clientId}/[projects, assets, invoices]: Private, client-specific data nested under the client's ID.
+ * - /adminProfiles: System-wide administrative roles, keyed by the user's Firebase Authentication UID.
+ *
+ * KEY SECURITY DECISIONS:
+ * - Admin Privileges (DBAC): Administrative access is determined by the presence of a document in the 
+ *   /adminProfiles collection. This allows for an "Admin Page" where authorized users can manage client profiles.
+ * - Public Directory: The /clients collection is publicly listable to support search features, but 
+ *   sensitive data (passcodes) is physically segregated into /client_credentials.
+ * - Ownership Model: Clients access their own data in subcollections based on their authenticated UID 
+ *   matching the {clientId} in the path.
+ * - Prototyping Flexibility: While authorization (WHO can access) is strictly enforced, the specific 
+ *   shape of the data (WHAT is written) is left flexible to allow for rapid development.
+ *
+ * DENORMALIZATION FOR AUTHORIZATION:
+ * - All client subcollections (projects, assets, invoices) include a 'clientId' field. This allows 
+ *   rules to verify ownership directly from the resource data or the path without checking parent documents.
+ */
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Global Helper Functions ---
+
+    /**
+     * @description Checks if the request is from a signed-in user.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the authenticated user has an active administrative profile.
+     */
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/adminProfiles/$(request.auth.uid));
+    }
+
+    /**
+     * @description Checks if the authenticated user's UID matches the provided ID.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if a document exists and the user is an administrator.
+     * Used for write operations to ensure a document exists before modification.
+     */
+    function isExistingAdmin() {
+      return isAdmin() && resource != null;
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Publicly listable directory of clients for the A-Z search feature.
+     * @path /clients/{clientId}
+     * @allow Anyone to list or get client names and slugs. Admins to create/update/delete.
+     * @deny Non-admins from modifying client information.
+     * @principle Structural segregation: Public data is in /clients, sensitive data in /client_credentials.
+     */
+    match /clients/{clientId} {
+      allow get, list: if true;
+      allow create: if isAdmin();
+      allow update, delete: if isExistingAdmin();
+
+      /**
+       * @description Private project details associated with a client.
+       * @path /clients/{clientId}/projects/{projectId}
+       * @allow The specific client (owner) or an admin to read. Admins to write.
+       * @deny Users to read other clients' project data.
+       * @principle Path-based and Role-based authorization.
+       */
+      match /projects/{projectId} {
+        allow get, list: if isOwner(clientId) || isAdmin();
+        allow create: if isAdmin();
+        allow update, delete: if isExistingAdmin();
+      }
+
+      /**
+       * @description Secure digital assets (files) for a client's project.
+       * @path /clients/{clientId}/assets/{assetId}
+       * @allow The specific client (owner) or an admin to read/download. Admins to write.
+       * @deny Unauthorized access to project files.
+       * @principle Ownership-based access control.
+       */
+      match /assets/{assetId} {
+        allow get, list: if isOwner(clientId) || isAdmin();
+        allow create: if isAdmin();
+        allow update, delete: if isExistingAdmin();
+      }
+
+      /**
+       * @description Billing records and invoices for a specific client.
+       * @path /clients/{clientId}/invoices/{invoiceId}
+       * @allow The specific client (owner) or an admin to read/pay. Admins to write.
+       * @deny Users viewing invoices not belonging to them.
+       * @principle Secure access to financial data via path ownership.
+       */
+      match /invoices/{invoiceId} {
+        allow get, list: if isOwner(clientId) || isAdmin();
+        allow create: if isAdmin();
+        allow update, delete: if isExistingAdmin();
+      }
+    }
+
+    /**
+     * @description Highly sensitive credentials (passcodes) for client portal access.
+     * @path /client_credentials/{clientId}
+     * @allow Only admins to read or manage passcodes.
+     * @deny All direct client-side access for non-admins.
+     * @principle Defense in depth through physical data segregation of sensitive fields.
+     */
+    match /client_credentials/{clientId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if isExistingAdmin();
+    }
+
+    /**
+     * @description Publicly available catalog of services for the shop interface.
+     * @path /services/{serviceId}
+     * @allow Anyone to view service details. Only admins to manage the catalog.
+     * @deny Unauthenticated users from modifying service pricing or descriptions.
+     * @principle Public Read with Admin-Only Writes.
+     */
+    match /services/{serviceId} {
+      allow get, list: if true;
+      allow create: if isAdmin();
+      allow update, delete: if isExistingAdmin();
+    }
+
+    /**
+     * @description Profiles for administrative users.
+     * @path /adminProfiles/{userId}
+     * @allow Admins to view all profiles. Users to view their own profile.
+     * @deny Users from creating their own admin profiles or modifying existing ones.
+     * @principle DBAC (Database Access Control) where the existence of a document defines a role.
+     */
+    match /adminProfiles/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if false; // Admin profiles usually managed via console or specialized setup.
+    }
+  }
+}

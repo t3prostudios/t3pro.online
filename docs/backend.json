@@ -1,0 +1,359 @@
+{
+  "entities": {
+    "Client": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Client",
+      "type": "object",
+      "description": "Represents a client of Praxis Connect, providing access to their dedicated portal with project updates, files, and billing information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Client entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The display name of the client or client organization."
+        },
+        "slug": {
+          "type": "string",
+          "description": "A URL-friendly identifier derived from the client's name, used for portal links."
+        },
+        "passcode": {
+          "type": "string",
+          "description": "A unique key used by clients to access their private portal. This is an access key, not an authentication password."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "slug",
+        "passcode"
+      ]
+    },
+    "Project": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Project",
+      "type": "object",
+      "description": "Details about a specific project undertaken for a client, visible in their portal.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Project entity."
+        },
+        "clientId": {
+          "type": "string",
+          "description": "Reference to the Client associated with this project. (Relationship: Client 1:N Project)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title or name of the project."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the project (e.g., 'Planning', 'In Progress', 'Completed', 'On Hold')."
+        },
+        "type": {
+          "type": "string",
+          "description": "The category or type of work for the project (e.g., 'Digital Design', 'Construction', 'Auto Repair', 'Tech Repair')."
+        },
+        "lastUpdated": {
+          "type": "string",
+          "description": "The timestamp of the last significant update to the project's status or details.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "clientId",
+        "title",
+        "status",
+        "type",
+        "lastUpdated"
+      ]
+    },
+    "Asset": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Asset",
+      "type": "object",
+      "description": "Digital assets or files associated with a client's project, available for download in their portal's Digital Vault.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Asset entity."
+        },
+        "clientId": {
+          "type": "string",
+          "description": "Reference to the Client who owns this asset. (Relationship: Client 1:N Asset)"
+        },
+        "fileName": {
+          "type": "string",
+          "description": "The original name of the asset file."
+        },
+        "downloadUrl": {
+          "type": "string",
+          "description": "The URL where the asset file can be securely downloaded.",
+          "format": "uri"
+        },
+        "category": {
+          "type": "string",
+          "description": "The category of the asset (e.g., '3D Render', 'Graphic Design', 'Document', 'Drawing')."
+        }
+      },
+      "required": [
+        "id",
+        "clientId",
+        "fileName",
+        "downloadUrl",
+        "category"
+      ]
+    },
+    "Invoice": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Invoice",
+      "type": "object",
+      "description": "Billing records for services provided to a client, accessible in their portal.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Invoice entity."
+        },
+        "clientId": {
+          "type": "string",
+          "description": "Reference to the Client to whom this invoice is issued. (Relationship: Client 1:N Invoice)"
+        },
+        "amount": {
+          "type": "number",
+          "description": "The total monetary amount of the invoice."
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "The date by which the invoice payment is due.",
+          "format": "date"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current payment status of the invoice (e.g., 'Pending', 'Paid', 'Overdue', 'Cancelled')."
+        },
+        "stripeLink": {
+          "type": "string",
+          "description": "A URL linking to the Stripe checkout page or the invoice details in Stripe.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "clientId",
+        "amount",
+        "dueDate",
+        "status",
+        "stripeLink"
+      ]
+    },
+    "Service": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Service",
+      "type": "object",
+      "description": "Details about a service offered by Praxis Connect in its public shop.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Service entity."
+        },
+        "category": {
+          "type": "string",
+          "description": "The broad category of the service (e.g., 'Creative', 'Home', 'Auto', 'Tech')."
+        },
+        "title": {
+          "type": "string",
+          "description": "The name of the service."
+        },
+        "price": {
+          "type": "number",
+          "description": "The standard price of the service."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of what the service entails."
+        }
+      },
+      "required": [
+        "id",
+        "category",
+        "title",
+        "price",
+        "description"
+      ]
+    },
+    "AdminProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AdminProfile",
+      "type": "object",
+      "description": "Represents an administrative user with elevated privileges to manage client and service data within Praxis Connect.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AdminProfile entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the external user ID from the authentication system. (Relationship: ExternalAuthUser 1:1 AdminProfile)"
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the administrator.",
+          "format": "email"
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name of the administrator."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "A boolean indicating whether the administrative profile is currently active."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "email",
+        "name",
+        "isActive"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/clients/{clientId}",
+        "definition": {
+          "entityName": "Client",
+          "schema": {
+            "$ref": "#/backend/entities/Client"
+          },
+          "description": "Public-facing information for a client, used for the client directory. Contains 'name' and 'slug'. The 'passcode' is segregated into '/client_credentials/{clientId}' for enhanced security. The document ID is the 'clientId'. Readable by authenticated client or admin, listable by anyone for the directory.",
+          "params": [
+            {
+              "name": "clientId",
+              "description": "Unique identifier for the client."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/client_credentials/{clientId}",
+        "definition": {
+          "entityName": "Client",
+          "schema": {
+            "$ref": "#/backend/entities/Client"
+          },
+          "description": "Stores sensitive client access credentials, specifically the 'passcode'. This collection is not publicly readable or listable and access should be mediated by a secure backend function. The document ID is the 'clientId' and the 'clientId' field is denormalized for authorization independence.",
+          "params": [
+            {
+              "name": "clientId",
+              "description": "Unique identifier for the client."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/clients/{clientId}/projects/{projectId}",
+        "definition": {
+          "entityName": "Project",
+          "schema": {
+            "$ref": "#/backend/entities/Project"
+          },
+          "description": "Detailed project information specific to a client. Includes denormalized 'clientId' for authorization independence. Accessible only by the associated client or an admin. The document ID is the 'projectId'.",
+          "params": [
+            {
+              "name": "clientId",
+              "description": "Unique identifier for the parent client."
+            },
+            {
+              "name": "projectId",
+              "description": "Unique identifier for the project."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/clients/{clientId}/assets/{assetId}",
+        "definition": {
+          "entityName": "Asset",
+          "schema": {
+            "$ref": "#/backend/entities/Asset"
+          },
+          "description": "Digital assets and files uploaded for a specific client's projects. Includes denormalized 'clientId' for authorization independence. Accessible only by the associated client or an admin. The document ID is the 'assetId'.",
+          "params": [
+            {
+              "name": "clientId",
+              "description": "Unique identifier for the parent client."
+            },
+            {
+              "name": "assetId",
+              "description": "Unique identifier for the asset."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/clients/{clientId}/invoices/{invoiceId}",
+        "definition": {
+          "entityName": "Invoice",
+          "schema": {
+            "$ref": "#/backend/entities/Invoice"
+          },
+          "description": "Billing records and invoices for a specific client. Includes denormalized 'clientId' for authorization independence. Accessible only by the associated client or an admin. The document ID is the 'invoiceId'.",
+          "params": [
+            {
+              "name": "clientId",
+              "description": "Unique identifier for the parent client."
+            },
+            {
+              "name": "invoiceId",
+              "description": "Unique identifier for the invoice."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/services/{serviceId}",
+        "definition": {
+          "entityName": "Service",
+          "schema": {
+            "$ref": "#/backend/entities/Service"
+          },
+          "description": "Public catalog of services offered by Praxis Connect. Publicly listable and readable for the shop interface. The document ID is the 'serviceId'.",
+          "params": [
+            {
+              "name": "serviceId",
+              "description": "Unique identifier for the service."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/adminProfiles/{userId}",
+        "definition": {
+          "entityName": "AdminProfile",
+          "schema": {
+            "$ref": "#/backend/entities/AdminProfile"
+          },
+          "description": "Stores profiles of administrators. The document ID corresponds to the Firebase Authentication UID, allowing for DBAC-based authorization. Accessible only by authenticated administrators.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The Firebase Authentication UID of the administrator."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure for Praxis Connect is designed with a strong emphasis on Authorization Independence, Structural Segregation, and clear Access Modeling to ensure robust security and debuggability. \n\n**Authorization Independence:**\nTo eliminate hierarchical authorization dependencies (avoiding `get()` calls in security rules), sensitive client information and associated data are structured as follows:\n- Client-specific subcollections (`/clients/{clientId}/projects`, `/clients/{clientId}/assets`, `/clients/{clientId}/invoices`) all contain a denormalized `clientId` field. This allows security rules to directly evaluate ownership or membership (`request.auth.uid == resource.data.clientId`) without needing to fetch the parent `client` document. This is critical for supporting atomic operations and simplifying rule logic.\n- The `adminProfiles` collection uses the `request.auth.uid` as the document ID, enabling direct checks for administrative privileges using `exists(/databases/$(database)/documents/adminProfiles/$(request.auth.uid))`, which is independent of other document data.\n- The `client_credentials` collection stores sensitive passcodes, also denormalizing `clientId`. Access to this collection is highly restricted, often mediated by Cloud Functions, preventing direct client-side rule dependencies.\n\n**Structural Segregation for QAPs (Secure List Operations):**\nTo enable secure `list` operations (QAPs) while separating public and private data, the following segregations are implemented:\n- **Public Services:** The `/services` collection is a top-level collection containing publicly accessible service information. All documents in this collection share the same public security posture, allowing for simple `allow list, read: if true;` rules and enabling the public shop interface without any authentication.\n- **Client Directory vs. Sensitive Client Data:**\n    - The `/clients` collection stores only the public-facing client `name` and `slug`. This collection is designed to be publicly listable (`allow list: if true;`) to facilitate the client directory's A-Z search feature without authentication.\n    - The highly sensitive `passcode` for client portal access is segregated into a separate top-level collection: `/client_credentials/{clientId}`. This collection is *not publicly listable or readable*. Access to `passcode` would be mediated by a secure backend function (e.g., a Cloud Function) that validates the passcode and, if successful, issues a temporary custom Firebase Auth token or sets a secure session. This prevents direct client-side access to `passcode` values from Firestore and maintains QAP for the public `/clients` list.\n- **Client Portal Data:** Subcollections like `/clients/{clientId}/projects`, `/clients/{clientId}/assets`, and `/clients/{clientId}/invoices` are accessible only to the authenticated client (whose `request.auth.uid` matches the `clientId` in the path and denormalized field) or an administrator. The denormalized `clientId` ensures these subcollections are only listable/readable by authorized users, supporting QAPs for private client data.\n\n**Access Modeling (DBAC for Admins):**\n- Administrative privileges are managed via the `/adminProfiles/{userId}` collection. A user is considered an administrator if a document exists in this collection with their Firebase `uid` as the document ID. This DBAC approach (Database Access Control) avoids custom claims, relying solely on database presence for role assignment. This structure supports secure access to admin-only pages and the ability to edit client profiles as requested."
+  }
+}
