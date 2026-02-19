@@ -30,7 +30,8 @@ export interface Appointment {
 
 export interface Client {
   id: string;
-  name: string;
+  name?: string;
+  fullName?: string;
   slug: string;
   passcode: string;
   projects: Project[];
@@ -51,6 +52,7 @@ export const clients: Client[] = [
   {
     id: '1',
     name: 'Aetheris Dynamics',
+    fullName: 'Jane Doe',
     slug: 'aetheris-dynamics',
     passcode: '1234',
     projects: [
@@ -71,6 +73,7 @@ export const clients: Client[] = [
   {
     id: '2',
     name: 'Blackwood Estates',
+    fullName: 'Mark Blackwood',
     slug: 'blackwood-estates',
     passcode: '5678',
     projects: [
@@ -88,8 +91,8 @@ export const clients: Client[] = [
   },
   {
     id: '3',
-    name: 'Carbon Customs',
-    slug: 'carbon-customs',
+    fullName: 'Samantha Jones',
+    slug: 'samantha-jones',
     passcode: '9999',
     projects: [
       { title: 'Fleet Tuning', status: 'Planning', type: 'AutoTech', lastUpdated: '2023-10-22' }

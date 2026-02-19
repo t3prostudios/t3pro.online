@@ -53,7 +53,7 @@ export default function AdminPage() {
 
   // New Client State
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [newClientData, setNewClientData] = useState({ name: '', slug: '', passcode: '' });
+  const [newClientData, setNewClientData] = useState({ name: '', fullName: '', slug: '', passcode: '' });
 
   // New Item States for Management
   const [newAsset, setNewAsset] = useState<Partial<Asset>>({ category: 'Digital' });
@@ -66,14 +66,15 @@ export default function AdminPage() {
   };
 
   const handleAddClient = () => {
-    if (!newClientData.name || !newClientData.slug || !newClientData.passcode) {
-      toast({ variant: "destructive", title: "Missing Information", description: "All fields are required to create a new profile." });
+    if ((!newClientData.name && !newClientData.fullName) || !newClientData.slug || !newClientData.passcode) {
+      toast({ variant: "destructive", title: "Missing Information", description: "Either an Organization or a Client Name, plus a slug and passcode, are required." });
       return;
     }
 
     const newClient: AdminClient = {
       id: Math.random().toString(36).substr(2, 9),
-      name: newClientData.name,
+      name: newClientData.name || undefined,
+      fullName: newClientData.fullName || undefined,
       slug: newClientData.slug,
       passcode: newClientData.passcode,
       projects: [],
@@ -85,8 +86,8 @@ export default function AdminPage() {
 
     setClients(prev => [...prev, newClient]);
     setIsAddDialogOpen(false);
-    setNewClientData({ name: '', slug: '', passcode: '' });
-    toast({ title: "Client Created", description: `${newClient.name} has been added to the directory.` });
+    setNewClientData({ name: '', fullName: '', slug: '', passcode: '' });
+    toast({ title: "Client Created", description: `${newClient.name || newClient.fullName} has been added to the directory.` });
   };
 
   const handleAddAsset = () => {
@@ -166,24 +167,36 @@ export default function AdminPage() {
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
           <DialogTrigger asChild>
             <Button className="rounded-full bg-accent text-accent-foreground font-bold px-6">
-              <Plus size={18} className="mr-2" /> New Client
+              <Plus size={18} className="mr-2" /> New Partner
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
               <DialogTitle className="text-2xl font-headline">Register Organization</DialogTitle>
-              <DialogDescription>Add a new partner to the Praxis Connect environment.</DialogDescription>
+              <DialogDescription>Add a new individual or business partner to Praxis Connect.</DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Organization Name</label>
+                <label className="text-sm font-medium">Organization Name (Optional)</label>
                 <Input 
                   placeholder="e.g. Acme Corporation" 
                   value={newClientData.name}
                   onChange={(e) => {
                     const name = e.target.value;
                     const slug = name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-                    setNewClientData({ ...newClientData, name, slug });
+                    setNewClientData({ ...newClientData, name, slug: slug || newClientData.slug });
+                  }}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Individual Full Name</label>
+                <Input 
+                  placeholder="e.g. Jane Doe" 
+                  value={newClientData.fullName}
+                  onChange={(e) => {
+                    const fullName = e.target.value;
+                    const slug = !newClientData.name ? fullName.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') : newClientData.slug;
+                    setNewClientData({ ...newClientData, fullName, slug });
                   }}
                 />
               </div>
@@ -220,29 +233,38 @@ export default function AdminPage() {
           <CardHeader>
             <CardTitle className="font-headline text-2xl flex items-center gap-2">
               <UserCog size={24} className="text-accent" />
-              Client Directory
+              Partner Directory
             </CardTitle>
             <CardDescription>
-              Manage identities, vault assets, billing, and appointments.
+              Manage organizational identities, vault assets, billing, and appointments.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Organization Name</TableHead>
+                  <TableHead>Partner Name</TableHead>
                   <TableHead>Portal Slug</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>Account Type</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {clients.map((client) => (
                   <TableRow key={client.id} className="group">
-                    <TableCell className="font-semibold">{client.name}</TableCell>
+                    <TableCell>
+                      <div className="flex flex-col">
+                        <span className="font-semibold">{client.name || client.fullName}</span>
+                        {client.name && client.fullName && (
+                          <span className="text-xs text-muted-foreground">Contact: {client.fullName}</span>
+                        )}
+                      </div>
+                    </TableCell>
                     <TableCell><code className="bg-secondary px-2 py-1 rounded text-xs">/{client.slug}</code></TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="border-green-500/20 text-green-500 bg-green-500/5">Active</Badge>
+                      <Badge variant="outline" className={client.name ? "border-primary/20 text-primary" : "border-accent/20 text-accent"}>
+                        {client.name ? "Organization" : "Individual"}
+                      </Badge>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
@@ -256,8 +278,8 @@ export default function AdminPage() {
                             {selectedClient && (
                               <>
                                 <SheetHeader className="mb-8">
-                                  <SheetTitle className="text-3xl font-headline">{selectedClient.name}</SheetTitle>
-                                  <SheetDescription>Command Center for {selectedClient.name}</SheetDescription>
+                                  <SheetTitle className="text-3xl font-headline">{selectedClient.name || selectedClient.fullName}</SheetTitle>
+                                  <SheetDescription>Command Center for {selectedClient.name || selectedClient.fullName}</SheetDescription>
                                 </SheetHeader>
 
                                 <Tabs defaultValue="identity" className="w-full">
@@ -274,7 +296,11 @@ export default function AdminPage() {
                                     <div className="grid gap-4">
                                       <div className="space-y-2">
                                         <label className="text-sm font-medium">Organization Name</label>
-                                        <Input value={selectedClient.name} onChange={e => updateClient({...selectedClient, name: e.target.value})} />
+                                        <Input value={selectedClient.name || ""} placeholder="No organization set" onChange={e => updateClient({...selectedClient, name: e.target.value})} />
+                                      </div>
+                                      <div className="space-y-2">
+                                        <label className="text-sm font-medium">Client Full Name</label>
+                                        <Input value={selectedClient.fullName || ""} placeholder="No individual name set" onChange={e => updateClient({...selectedClient, fullName: e.target.value})} />
                                       </div>
                                       <div className="space-y-2">
                                         <label className="text-sm font-medium">Access Passcode</label>

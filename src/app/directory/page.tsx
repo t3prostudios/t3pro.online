@@ -4,7 +4,6 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Search, ChevronRight, ArrowLeft } from "lucide-react";
 import { clients, Client } from "@/lib/db";
 import { PasscodeModal } from "@/components/passcode-modal";
@@ -15,22 +14,28 @@ export default function DirectoryPage() {
 
   const filteredClients = useMemo(() => {
     return clients
-      .filter(client => client.name.toLowerCase().includes(search.toLowerCase()))
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .filter(client => {
+        const displayName = client.name || client.fullName || "";
+        return displayName.toLowerCase().includes(search.toLowerCase());
+      })
+      .sort((a, b) => {
+        const nameA = a.name || a.fullName || "";
+        const nameB = b.name || b.fullName || "";
+        return nameA.localeCompare(nameB);
+      });
   }, [search]);
 
   // Group by first letter
   const groupedClients = useMemo(() => {
     const groups: Record<string, Client[]> = {};
     filteredClients.forEach(client => {
-      const firstLetter = client.name[0].toUpperCase();
+      const displayName = client.name || client.fullName || "#";
+      const firstLetter = displayName[0].toUpperCase();
       if (!groups[firstLetter]) groups[firstLetter] = [];
       groups[firstLetter].push(client);
     });
     return groups;
   }, [filteredClients]);
-
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
   return (
     <div className="min-h-screen bg-background p-6 md:p-12 max-w-4xl mx-auto">
@@ -45,7 +50,7 @@ export default function DirectoryPage() {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" size={20} />
           <Input 
             className="pl-12 h-14 text-lg bg-card border-border rounded-xl" 
-            placeholder="Search by client name..." 
+            placeholder="Search by client or organization name..." 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -60,22 +65,32 @@ export default function DirectoryPage() {
                 <h3 className="text-xl font-bold text-accent font-headline">{letter}</h3>
               </div>
               <div className="grid gap-2">
-                {group.map((client) => (
-                  <button
-                    key={client.id}
-                    onClick={() => setSelectedClient(client)}
-                    className="flex items-center justify-between p-4 bg-card rounded-xl border border-transparent hover:border-primary/30 hover:bg-primary/5 transition-all group text-left"
-                  >
-                    <span className="text-lg font-medium">{client.name}</span>
-                    <ChevronRight size={20} className="text-muted-foreground group-hover:text-primary transition-colors" />
-                  </button>
-                ))}
+                {group.map((client) => {
+                  const displayName = client.name || client.fullName;
+                  const secondaryName = client.name && client.fullName ? client.fullName : null;
+                  
+                  return (
+                    <button
+                      key={client.id}
+                      onClick={() => setSelectedClient(client)}
+                      className="flex items-center justify-between p-4 bg-card rounded-xl border border-transparent hover:border-primary/30 hover:bg-primary/5 transition-all group text-left"
+                    >
+                      <div className="flex flex-col">
+                        <span className="text-lg font-medium">{displayName}</span>
+                        {secondaryName && (
+                          <span className="text-xs text-muted-foreground font-body">{secondaryName}</span>
+                        )}
+                      </div>
+                      <ChevronRight size={20} className="text-muted-foreground group-hover:text-primary transition-colors" />
+                    </button>
+                  );
+                })}
               </div>
             </section>
           ))
         ) : (
           <div className="text-center py-20">
-            <p className="text-muted-foreground text-lg italic">No clients found matching your search.</p>
+            <p className="text-muted-foreground text-lg italic">No partners found matching your search.</p>
           </div>
         )}
       </div>
@@ -84,7 +99,7 @@ export default function DirectoryPage() {
         <PasscodeModal
           isOpen={!!selectedClient}
           onClose={() => setSelectedClient(null)}
-          clientName={selectedClient.name}
+          clientName={selectedClient.name || selectedClient.fullName || "Client"}
           correctPasscode={selectedClient.passcode}
           clientSlug={selectedClient.slug}
         />
