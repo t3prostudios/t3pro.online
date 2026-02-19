@@ -22,7 +22,9 @@ import {
   Upload,
   Edit3,
   Terminal,
-  Save
+  Save,
+  Mail,
+  Phone
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -329,9 +331,24 @@ export default function AdminPage() {
                                     <TabsTrigger value="messages"><MessageSquare size={16} /></TabsTrigger>
                                   </TabsList>
                                   <TabsContent value="identity" className="space-y-4">
-                                    <Input placeholder="Org Name" value={selectedClient.name || ""} onChange={e => updateDocumentNonBlocking(doc(db, 'clients', selectedClient.id), { name: e.target.value })} />
-                                    <Input placeholder="Full Name" value={selectedClient.fullName || ""} onChange={e => updateDocumentNonBlocking(doc(db, 'clients', selectedClient.id), { fullName: e.target.value })} />
-                                    <Input placeholder="Passcode" value={selectedClient.passcode} onChange={e => updateDocumentNonBlocking(doc(db, 'clients', selectedClient.id), { passcode: e.target.value })} />
+                                    <div className="space-y-4">
+                                      <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">General Info</Label>
+                                      <Input placeholder="Org Name" value={selectedClient.name || ""} onChange={e => updateDocumentNonBlocking(doc(db, 'clients', selectedClient.id), { name: e.target.value })} />
+                                      <Input placeholder="Full Name" value={selectedClient.fullName || ""} onChange={e => updateDocumentNonBlocking(doc(db, 'clients', selectedClient.id), { fullName: e.target.value })} />
+                                      
+                                      <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground mt-4 block">Contact Details</Label>
+                                      <div className="relative">
+                                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
+                                        <Input className="pl-10" placeholder="Email Address" value={selectedClient.email || ""} onChange={e => updateDocumentNonBlocking(doc(db, 'clients', selectedClient.id), { email: e.target.value })} />
+                                      </div>
+                                      <div className="relative">
+                                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
+                                        <Input className="pl-10" placeholder="Phone Number" value={selectedClient.phoneNumber || ""} onChange={e => updateDocumentNonBlocking(doc(db, 'clients', selectedClient.id), { phoneNumber: e.target.value })} />
+                                      </div>
+
+                                      <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground mt-4 block">Portal Access</Label>
+                                      <Input placeholder="Passcode" value={selectedClient.passcode} onChange={e => updateDocumentNonBlocking(doc(db, 'clients', selectedClient.id), { passcode: e.target.value })} />
+                                    </div>
                                   </TabsContent>
                                   <TabsContent value="assets" className="space-y-6">
                                     <div className="p-4 bg-secondary/20 rounded-xl border space-y-4">
