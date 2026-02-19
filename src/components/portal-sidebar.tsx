@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -12,7 +11,8 @@ import {
   Building2,
   CalendarDays,
   ShoppingBag,
-  Lock
+  Lock,
+  Terminal
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +25,8 @@ export function PortalSidebar({ clientSlug }: PortalSidebarProps) {
 
   const navItems = [
     { label: "Overview", icon: LayoutDashboard, href: `/portal/${clientSlug}` },
-    { label: "Files", icon: Files, href: `/portal/${clientSlug}/files` },
+    { label: "Service Logs", icon: Terminal, href: `/portal/${clientSlug}/logs` },
+    { label: "Digital Vault", icon: Files, href: `/portal/${clientSlug}/files` },
     { label: "Add Service", icon: ShoppingBag, href: `/portal/${clientSlug}/services` },
     { label: "Appointments", icon: CalendarDays, href: `/portal/${clientSlug}/appointments` },
     { label: "Billing", icon: CreditCard, href: `/portal/${clientSlug}/billing` },

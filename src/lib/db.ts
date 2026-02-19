@@ -31,6 +31,13 @@ export interface Appointment {
   notes?: string;
 }
 
+export interface ServiceLog {
+  id: string;
+  date: string;
+  details: string;
+  type: 'Physical Labor' | 'Creative Output' | 'Tech Services';
+}
+
 export interface Client {
   id: string;
   name?: string;
@@ -43,6 +50,7 @@ export interface Client {
   assets: Asset[];
   invoices: Invoice[];
   appointments: Appointment[];
+  serviceLogs?: ServiceLog[];
   isNew?: boolean;
 }
 
@@ -76,7 +84,10 @@ export const clients: Client[] = [
     ],
     assets: [],
     invoices: [],
-    appointments: []
+    appointments: [],
+    serviceLogs: [
+      { id: 'initial', date: 'Oct 24, 2023', details: 'Initial brand environment established.', type: 'Tech Services' }
+    ]
   }
 ];
 

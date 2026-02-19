@@ -1,21 +1,20 @@
-
 "use client";
 
 import { useMemo } from "react";
 import { useParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Clock, CheckCircle2, Layers, Terminal } from "lucide-react";
+import { Clock, CheckCircle2, Layers, Terminal, ChevronRight } from "lucide-react";
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { clients as staticClients, Client } from "@/lib/db";
+import Link from 'next/link';
 
 export default function PortalOverview() {
   const params = useParams();
   const slug = params.slug as string;
   const db = useFirestore();
 
-  // Query Firestore for the client data in real-time
   const clientQuery = useMemoFirebase(() => 
     query(collection(db, 'clients'), where('slug', '==', slug)), 
   [db, slug]);
@@ -44,20 +43,12 @@ export default function PortalOverview() {
     );
   }
 
-  // Simulate recent physical work logs
-  const logs = [
-    { date: 'Oct 24, 2023', details: 'Full site pressure washing of exterior walls and driveways.', type: 'Physical Labor' },
-    { date: 'Oct 22, 2023', details: 'Finalized 3D render textures for the main architectural visualization.', type: 'Creative Output' },
-    { date: 'Oct 20, 2023', details: 'Network architecture stress test completed successfully.', type: 'Tech Services' }
-  ];
-
   const pendingInvoices = client.invoices?.filter(i => i.status === 'Pending').length || 0;
   const activeProjects = client.projects?.filter(p => p.status !== 'Completed').length || 0;
   const completedTasks = client.projects?.filter(p => p.status === 'Completed').length || 0;
 
   return (
     <div className="space-y-8">
-      {/* Metrics Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="bg-card border-border">
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
@@ -89,7 +80,6 @@ export default function PortalOverview() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Projects Table */}
         <Card className="bg-card border-border">
           <CardHeader>
             <CardTitle className="font-headline">Recent Projects</CardTitle>
@@ -115,28 +105,35 @@ export default function PortalOverview() {
           </CardContent>
         </Card>
 
-        {/* AI Service Log */}
         <Card className="bg-card border-border">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle className="font-headline">Service Log</CardTitle>
-              <CardDescription>High-fidelity progress updates.</CardDescription>
+              <CardTitle className="font-headline">Live Service Log</CardTitle>
+              <CardDescription>Real-time progress updates.</CardDescription>
             </div>
-            <div className="p-2 bg-primary/10 rounded-full">
+            <Link href={`/portal/${slug}/logs`} className="p-2 bg-primary/10 rounded-full hover:bg-primary/20 transition-colors">
               <Terminal className="w-5 h-5 text-primary" />
-            </div>
+            </Link>
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
               <div className="space-y-4 border-l-2 border-border ml-2 pl-6">
-                {logs.map((log, i) => (
+                {client.serviceLogs?.slice(0, 3).map((log, i) => (
                   <div key={i} className="relative">
                     <div className="absolute -left-[31px] top-1.5 w-3 h-3 rounded-full bg-border border-2 border-card" />
-                    <span className="text-xs font-bold text-accent uppercase">{log.date}</span>
-                    <p className="text-sm text-muted-foreground mt-1">{log.details}</p>
+                    <span className="text-[10px] font-bold text-accent uppercase tracking-widest">{log.date}</span>
+                    <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{log.details}</p>
                   </div>
                 ))}
+                {(!client.serviceLogs || client.serviceLogs.length === 0) && (
+                  <p className="text-center py-4 text-muted-foreground italic text-sm">Waiting for first update...</p>
+                )}
               </div>
+              {client.serviceLogs && client.serviceLogs.length > 3 && (
+                <Link href={`/portal/${slug}/logs`} className="flex items-center gap-2 text-xs font-bold text-accent hover:underline mt-4 uppercase tracking-widest">
+                  View Full History <ChevronRight size={14} />
+                </Link>
+              )}
             </div>
           </CardContent>
         </Card>
