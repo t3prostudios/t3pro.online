@@ -11,7 +11,8 @@ import {
   LogOut,
   Building2,
   CalendarDays,
-  ShoppingBag
+  ShoppingBag,
+  Lock
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +30,7 @@ export function PortalSidebar({ clientSlug }: PortalSidebarProps) {
     { label: "Appointments", icon: CalendarDays, href: `/portal/${clientSlug}/appointments` },
     { label: "Billing", icon: CreditCard, href: `/portal/${clientSlug}/billing` },
     { label: "Messages", icon: MessageSquare, href: `/portal/${clientSlug}/messages` },
+    { label: "Security", icon: Lock, href: `/portal/${clientSlug}/security` },
   ];
 
   return (
