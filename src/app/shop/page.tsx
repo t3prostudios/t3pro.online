@@ -3,16 +3,32 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { ArrowLeft, Sparkles, Box, Home, Smartphone } from "lucide-react";
-import { services } from "@/lib/db";
+import { ArrowLeft, Sparkles, Box, Home, Smartphone, UserPlus, Mail, Phone, Lock } from "lucide-react";
+import { services, Client } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription, 
+  DialogFooter 
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 
 export default function ShopPage() {
   const [activeCategory, setActiveCategory] = useState("All");
+  const [isRegisterOpen, setIsRegisterOpen] = useState(false);
+  const [selectedService, setSelectedService] = useState<any>(null);
+  const [formData, setFormData] = useState({ fullName: '', email: '', phoneNumber: '' });
+  const { toast } = useToast();
+  const router = useRouter();
 
   const filteredServices = useMemo(() => {
     if (activeCategory === "All") return services;
@@ -21,11 +37,41 @@ export default function ShopPage() {
 
   const categories = [
     { id: "All", label: "All" },
-    { id: "Digital", label: "Digital & Creative" },
-    { id: "3D", label: "3D & Visualization" },
-    { id: "Property", label: "Property Care" },
-    { id: "AutoTech", label: "Auto & Tech" }
+    { id: "Digital", label: "Digital & Creative Studio" },
+    { id: "3D", label: "3D Design & Visualization" },
+    { id: "Property", label: "Home & Property Maintenance" },
+    { id: "AutoTech", label: "Auto & Tech Services" }
   ];
+
+  const handleBookClick = (service: any) => {
+    setSelectedService(service);
+    setIsRegisterOpen(true);
+  };
+
+  const handleRegisterSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.fullName || !formData.email || !formData.phoneNumber) {
+      toast({
+        variant: "destructive",
+        title: "Profile Incomplete",
+        description: "All fields are required to establish your service environment."
+      });
+      return;
+    }
+
+    // In a real app, we would create a client in Firestore here.
+    // For now, we simulate success and redirect to a generated portal slug.
+    const slug = formData.fullName.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+    
+    toast({
+      title: "Profile Created",
+      description: `Welcome, ${formData.fullName}. Your project portal is ready.`
+    });
+
+    // Simulate redirection to the new portal
+    setIsRegisterOpen(false);
+    router.push(`/portal/${slug}`);
+  };
 
   const getCategoryImage = (category: string, index: number) => {
     switch (category) {
@@ -64,9 +110,9 @@ export default function ShopPage() {
           </div>
           
           <Tabs value={activeCategory} onValueChange={setActiveCategory} className="w-auto">
-            <TabsList className="bg-secondary/50 rounded-full h-12 px-2">
+            <TabsList className="bg-secondary/50 rounded-full h-12 px-2 overflow-x-auto">
               {categories.map(cat => (
-                <TabsTrigger key={cat.id} value={cat.id} className="rounded-full px-6 data-[state=active]:bg-accent data-[state=active]:text-accent-foreground">
+                <TabsTrigger key={cat.id} value={cat.id} className="rounded-full px-4 data-[state=active]:bg-accent data-[state=active]:text-accent-foreground whitespace-nowrap">
                   {cat.label}
                 </TabsTrigger>
               ))}
@@ -115,7 +161,10 @@ export default function ShopPage() {
                 </div>
               </CardContent>
               <CardFooter className="pt-0">
-                <Button className="w-full h-14 bg-accent hover:bg-accent/80 text-accent-foreground font-bold text-lg rounded-2xl group transition-all">
+                <Button 
+                  onClick={() => handleBookClick(service)}
+                  className="w-full h-14 bg-accent hover:bg-accent/80 text-accent-foreground font-bold text-lg rounded-2xl group transition-all"
+                >
                   Book & Pay
                 </Button>
               </CardFooter>
@@ -130,6 +179,64 @@ export default function ShopPage() {
           </div>
         )}
       </main>
+
+      {/* Mandatory Registration Modal */}
+      <Dialog open={isRegisterOpen} onOpenChange={setIsRegisterOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader className="items-center text-center">
+            <div className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center mb-4">
+              <UserPlus className="text-accent w-6 h-6" />
+            </div>
+            <DialogTitle className="text-2xl font-headline">Establish Profile</DialogTitle>
+            <DialogDescription>
+              To book <span className="text-foreground font-bold">{selectedService?.title}</span>, please provide your contact information.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleRegisterSubmit} className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Full Name</label>
+              <Input 
+                placeholder="e.g. Jane Doe" 
+                value={formData.fullName}
+                onChange={(e) => setFormData({...formData, fullName: e.target.value})}
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Email Address</label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
+                <Input 
+                  type="email"
+                  className="pl-10"
+                  placeholder="jane@example.com" 
+                  value={formData.email}
+                  onChange={(e) => setFormData({...formData, email: e.target.value})}
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Phone Number</label>
+              <div className="relative">
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} />
+                <Input 
+                  className="pl-10"
+                  placeholder="555-0123" 
+                  value={formData.phoneNumber}
+                  onChange={(e) => setFormData({...formData, phoneNumber: e.target.value})}
+                />
+              </div>
+            </div>
+            <div className="pt-4 flex flex-col gap-3">
+              <Button type="submit" className="w-full h-12 bg-accent text-accent-foreground font-bold rounded-xl">
+                Create Profile & Continue
+              </Button>
+              <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground uppercase font-bold tracking-widest">
+                <Lock size={10} /> Secure Partner Registration
+              </div>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <footer className="border-t border-border py-20 px-6">
         <div className="max-w-7xl mx-auto text-center">

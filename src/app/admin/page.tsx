@@ -18,7 +18,9 @@ import {
   CalendarDays,
   CheckCircle2,
   XCircle,
-  Clock
+  Clock,
+  Mail,
+  Phone
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -53,7 +55,14 @@ export default function AdminPage() {
 
   // New Client State
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [newClientData, setNewClientData] = useState({ name: '', fullName: '', slug: '', passcode: '' });
+  const [newClientData, setNewClientData] = useState({ 
+    name: '', 
+    fullName: '', 
+    email: '', 
+    phoneNumber: '', 
+    slug: '', 
+    passcode: '' 
+  });
 
   // New Item States for Management
   const [newAsset, setNewAsset] = useState<Partial<Asset>>({ category: 'Digital' });
@@ -66,8 +75,12 @@ export default function AdminPage() {
   };
 
   const handleAddClient = () => {
-    if ((!newClientData.name && !newClientData.fullName) || !newClientData.slug || !newClientData.passcode) {
-      toast({ variant: "destructive", title: "Missing Information", description: "Either an Organization or a Client Name, plus a slug and passcode, are required." });
+    if ((!newClientData.name && !newClientData.fullName) || !newClientData.slug || !newClientData.passcode || !newClientData.email || !newClientData.phoneNumber) {
+      toast({ 
+        variant: "destructive", 
+        title: "Missing Information", 
+        description: "Full Name, Email, Phone, Slug, and Passcode are required." 
+      });
       return;
     }
 
@@ -75,6 +88,8 @@ export default function AdminPage() {
       id: Math.random().toString(36).substr(2, 9),
       name: newClientData.name || undefined,
       fullName: newClientData.fullName || undefined,
+      email: newClientData.email,
+      phoneNumber: newClientData.phoneNumber,
       slug: newClientData.slug,
       passcode: newClientData.passcode,
       projects: [],
@@ -86,7 +101,7 @@ export default function AdminPage() {
 
     setClients(prev => [...prev, newClient]);
     setIsAddDialogOpen(false);
-    setNewClientData({ name: '', fullName: '', slug: '', passcode: '' });
+    setNewClientData({ name: '', fullName: '', email: '', phoneNumber: '', slug: '', passcode: '' });
     toast({ title: "Client Created", description: `${newClient.name || newClient.fullName} has been added to the directory.` });
   };
 
@@ -200,6 +215,25 @@ export default function AdminPage() {
                   }}
                 />
               </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Email Address</label>
+                  <Input 
+                    type="email"
+                    placeholder="jane@doe.com" 
+                    value={newClientData.email}
+                    onChange={(e) => setNewClientData({ ...newClientData, email: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Phone Number</label>
+                  <Input 
+                    placeholder="555-0199" 
+                    value={newClientData.phoneNumber}
+                    onChange={(e) => setNewClientData({ ...newClientData, phoneNumber: e.target.value })}
+                  />
+                </div>
+              </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Portal Slug (URL path)</label>
                 <div className="flex items-center gap-2">
@@ -244,6 +278,7 @@ export default function AdminPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Partner Name</TableHead>
+                  <TableHead>Contact Details</TableHead>
                   <TableHead>Portal Slug</TableHead>
                   <TableHead>Account Type</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
@@ -258,6 +293,12 @@ export default function AdminPage() {
                         {client.name && client.fullName && (
                           <span className="text-xs text-muted-foreground">Contact: {client.fullName}</span>
                         )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1"><Mail size={12} /> {client.email || 'N/A'}</span>
+                        <span className="flex items-center gap-1"><Phone size={12} /> {client.phoneNumber || 'N/A'}</span>
                       </div>
                     </TableCell>
                     <TableCell><code className="bg-secondary px-2 py-1 rounded text-xs">/{client.slug}</code></TableCell>
@@ -301,6 +342,16 @@ export default function AdminPage() {
                                       <div className="space-y-2">
                                         <label className="text-sm font-medium">Client Full Name</label>
                                         <Input value={selectedClient.fullName || ""} placeholder="No individual name set" onChange={e => updateClient({...selectedClient, fullName: e.target.value})} />
+                                      </div>
+                                      <div className="grid grid-cols-2 gap-4">
+                                        <div className="space-y-2">
+                                          <label className="text-sm font-medium">Email Address</label>
+                                          <Input value={selectedClient.email || ""} placeholder="Email" onChange={e => updateClient({...selectedClient, email: e.target.value})} />
+                                        </div>
+                                        <div className="space-y-2">
+                                          <label className="text-sm font-medium">Phone Number</label>
+                                          <Input value={selectedClient.phoneNumber || ""} placeholder="Phone" onChange={e => updateClient({...selectedClient, phoneNumber: e.target.value})} />
+                                        </div>
                                       </div>
                                       <div className="space-y-2">
                                         <label className="text-sm font-medium">Access Passcode</label>

@@ -32,6 +32,8 @@ export interface Client {
   id: string;
   name?: string;
   fullName?: string;
+  email?: string;
+  phoneNumber?: string;
   slug: string;
   passcode: string;
   projects: Project[];
@@ -53,6 +55,8 @@ export const clients: Client[] = [
     id: '1',
     name: 'Aetheris Dynamics',
     fullName: 'Jane Doe',
+    email: 'jane@aetheris.com',
+    phoneNumber: '555-0101',
     slug: 'aetheris-dynamics',
     passcode: '1234',
     projects: [
@@ -74,6 +78,8 @@ export const clients: Client[] = [
     id: '2',
     name: 'Blackwood Estates',
     fullName: 'Mark Blackwood',
+    email: 'mark@blackwood.com',
+    phoneNumber: '555-0202',
     slug: 'blackwood-estates',
     passcode: '5678',
     projects: [
@@ -92,6 +98,8 @@ export const clients: Client[] = [
   {
     id: '3',
     fullName: 'Samantha Jones',
+    email: 'samantha@example.com',
+    phoneNumber: '555-0303',
     slug: 'samantha-jones',
     passcode: '9999',
     projects: [
