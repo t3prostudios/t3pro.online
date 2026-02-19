@@ -10,7 +10,8 @@ import {
   MessageSquare, 
   LogOut,
   Building2,
-  CalendarDays
+  CalendarDays,
+  ShoppingBag
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,7 @@ export function PortalSidebar({ clientSlug }: PortalSidebarProps) {
   const navItems = [
     { label: "Overview", icon: LayoutDashboard, href: `/portal/${clientSlug}` },
     { label: "Files", icon: Files, href: `/portal/${clientSlug}/files` },
+    { label: "Add Service", icon: ShoppingBag, href: `/portal/${clientSlug}/services` },
     { label: "Appointments", icon: CalendarDays, href: `/portal/${clientSlug}/appointments` },
     { label: "Billing", icon: CreditCard, href: `/portal/${clientSlug}/billing` },
     { label: "Messages", icon: MessageSquare, href: `/portal/${clientSlug}/messages` },
