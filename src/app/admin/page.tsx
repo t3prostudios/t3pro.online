@@ -52,7 +52,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Client, Asset, Invoice, Appointment, ServiceLog } from '@/lib/db';
+import { Client, Asset, Invoice, Appointment, ServiceLog, clients as staticClients } from '@/lib/db';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -88,11 +88,27 @@ export default function AdminPage() {
   const [newLog, setNewLog] = useState<Partial<ServiceLog>>({ type: 'Physical Labor' });
   const [editingLogId, setEditingLogId] = useState<string | null>(null);
 
-  const selectedClient = useMemo(() => {
-    return firestoreClients?.find(c => c.id === selectedClientId) || null;
-  }, [firestoreClients, selectedClientId]);
+  // Combine Firestore and Static clients for the admin view
+  const allClients = useMemo(() => {
+    const combined = [...staticClients];
+    if (firestoreClients) {
+      firestoreClients.forEach(fc => {
+        const index = combined.findIndex(c => c.id === fc.id);
+        if (index !== -1) {
+          combined[index] = fc; // Prioritize Firestore data for updates
+        } else {
+          combined.push(fc);
+        }
+      });
+    }
+    return combined;
+  }, [firestoreClients]);
 
-  const newClientsCount = firestoreClients?.filter(c => c.isNew).length || 0;
+  const selectedClient = useMemo(() => {
+    return allClients.find(c => c.id === selectedClientId) || null;
+  }, [allClients, selectedClientId]);
+
+  const newClientsCount = allClients.filter(c => c.isNew).length;
 
   const handleAddClient = () => {
     if (!newClientData.fullName || !newClientData.slug || !newClientData.passcode || !newClientData.email) {
@@ -292,7 +308,7 @@ export default function AdminPage() {
               <Table>
                 <TableHeader><TableRow><TableHead>Partner</TableHead><TableHead>Contact</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
                 <TableBody>
-                  {firestoreClients?.filter(c => !c.isNew).map((client) => (
+                  {allClients.filter(c => !c.isNew).map((client) => (
                     <TableRow key={client.id}>
                       <TableCell><span className="font-semibold">{client.name || client.fullName}</span></TableCell>
                       <TableCell className="text-xs text-muted-foreground">{client.email}</TableCell>
@@ -418,7 +434,7 @@ export default function AdminPage() {
             <Card><CardContent className="pt-6">
               <Table>
                 <TableBody>
-                  {firestoreClients?.filter(c => c.isNew).map((client) => (
+                  {allClients.filter(c => c.isNew).map((client) => (
                     <TableRow key={client.id}>
                       <TableCell><span className="font-semibold">{client.name || client.fullName}</span></TableCell>
                       <TableCell className="text-xs text-muted-foreground">{client.email}</TableCell>
