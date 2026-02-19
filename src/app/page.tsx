@@ -1,8 +1,33 @@
 
+"use client";
+
+import { useState, useRef } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ArrowRight, ShoppingBag, UserCircle } from 'lucide-react';
 
 export default function LandingPage() {
+  const [clickCount, setClickCount] = useState(0);
+  const lastClickRef = useRef<number>(0);
+  const router = useRouter();
+
+  const handleAdminTrigger = () => {
+    const now = Date.now();
+    const timeDiff = now - lastClickRef.current;
+    
+    if (timeDiff < 500) {
+      const nextCount = clickCount + 1;
+      if (nextCount === 3) {
+        router.push('/admin');
+      } else {
+        setClickCount(nextCount);
+      }
+    } else {
+      setClickCount(1);
+    }
+    lastClickRef.current = now;
+  };
+
   return (
     <main className="split-screen-container font-headline">
       {/* Side A: New Clients */}
@@ -45,11 +70,14 @@ export default function LandingPage() {
         </div>
       </div>
 
-      {/* Floating Logo */}
+      {/* Floating Logo Button */}
       <div className="absolute top-8 left-1/2 -translate-x-1/2 z-20">
-        <h1 className="text-2xl font-bold tracking-tighter text-foreground bg-background/80 backdrop-blur-md px-6 py-2 rounded-full border border-border">
+        <button 
+          onClick={handleAdminTrigger}
+          className="text-2xl font-bold tracking-tighter text-foreground bg-background/80 backdrop-blur-md px-6 py-2 rounded-full border border-border hover:bg-background transition-colors active:scale-95"
+        >
           PRAXIS<span className="text-accent">CONNECT</span>
-        </h1>
+        </button>
       </div>
     </main>
   );
