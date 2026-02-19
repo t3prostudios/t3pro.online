@@ -103,6 +103,15 @@ export const services: Service[] = [
     features: ['Logo & Branding', 'Social Media Assets', 'Custom Illustrations', 'Print & Digital Layouts']
   },
   { 
+    id: 'd6', 
+    category: 'Digital', 
+    title: 'Brand Design', 
+    price: 3500, 
+    description: 'Comprehensive brand strategy, identity, and visual design.',
+    detailedDescription: 'Our Brand Design service is a three-pillar approach to building a professional market presence.\n\n1. Brand Strategy (The Foundation): Before designing, we define the "soul" of the brand through Market Research, Target Audience personas, and a clear Brand Purpose & Mission.\n\n2. Brand Identity (The Personality): We craft the verbal side of the brand, including Brand Naming, punchy Taglines, and a consistent Tone of Voice.\n\n3. Visual Identity (The Face): The sensory experience of the brand, featuring a complete Logo Suite (primary, mark, and wordmark), psychology-backed Color Palettes, and Typography guidelines.',
+    features: ['Market Research & Strategy', 'Brand Naming & Messaging', 'Complete Logo Suite', 'Typography & Color Systems', 'Imagery & Pattern Guidelines']
+  },
+  { 
     id: 'd3', 
     category: 'Digital', 
     title: 'Business Cards', 

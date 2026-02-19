@@ -74,6 +74,16 @@ export default function ClientServicesPage() {
               ]}
             />
             <ServiceCard 
+              title="Brand Design"
+              description="Comprehensive brand strategy, identity, and visual design."
+              price={3500}
+              onPurchase={() => handlePurchase("Brand Design")}
+              options={[
+                { label: "Scope", type: "select", items: ["Full Identity Suite", "Strategy & Research", "Visual Face-lift"] },
+                { label: "Style Guide Included", type: "checkbox" }
+              ]}
+            />
+            <ServiceCard 
               title="Graphic Design"
               description="Custom visuals for brands."
               price={500}
