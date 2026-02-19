@@ -46,6 +46,7 @@ import { clients as initialClients, Client, Asset, Invoice, Appointment } from '
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { handleMessageNotification } from '@/lib/integrations';
 
 interface AdminClient extends Client {
   messages?: { id: string; text: string; date: string; sender: 'Admin' | 'Client' }[];
@@ -153,12 +154,19 @@ export default function AdminPage() {
       date: new Date().toLocaleDateString(),
       sender: 'Admin' as const
     };
-    updateClient({
+    
+    // Update local state
+    const updatedClient = {
       ...selectedClient,
       messages: [...(selectedClient.messages || []), msg]
-    });
+    };
+    updateClient(updatedClient);
+
+    // Trigger Email Notification (SendGrid)
+    handleMessageNotification(selectedClient, newMessage);
+
     setNewMessage("");
-    toast({ title: "Message Sent", description: "Communication delivered." });
+    toast({ title: "Message Sent", description: "Communication delivered and client notified via email." });
   };
 
   const deleteClient = (id: string) => {
