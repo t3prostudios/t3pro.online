@@ -10,9 +10,10 @@ import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { CalendarDays, Clock, CheckCircle2, Calendar as CalendarIcon } from "lucide-react";
+import { CalendarDays, Clock, CheckCircle2, Calendar as CalendarIcon, MessageSquare } from "lucide-react";
 import { format } from "date-fns";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
 const timeSlots = [
@@ -28,6 +29,7 @@ export default function AppointmentsPage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [time, setTime] = useState<string>("");
   const [service, setService] = useState<string>("");
+  const [notes, setNotes] = useState<string>("");
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const { toast } = useToast();
 
@@ -57,12 +59,14 @@ export default function AppointmentsPage() {
       serviceType: service as any,
       date: format(date, "yyyy-MM-dd"),
       time: time,
-      status: 'Scheduled'
+      status: 'Scheduled',
+      notes: notes.trim() || undefined
     };
 
     setAppointments([newAppointment, ...appointments]);
     setService("");
     setTime("");
+    setNotes("");
     
     toast({
       title: "Appointment Scheduled",
@@ -144,6 +148,16 @@ export default function AppointmentsPage() {
                 </Select>
               </div>
 
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Extra Notes</label>
+                <Textarea 
+                  placeholder="Any specific instructions for the team?" 
+                  value={notes} 
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="rounded-xl min-h-[100px]"
+                />
+              </div>
+
               <Button onClick={handleSchedule} className="w-full bg-accent text-accent-foreground font-bold h-12 rounded-xl">
                 Confirm Appointment
               </Button>
@@ -161,27 +175,35 @@ export default function AppointmentsPage() {
             <CardContent>
               <div className="space-y-4">
                 {appointments.length > 0 ? appointments.map((app) => (
-                  <div key={app.id} className="flex items-center justify-between p-4 bg-secondary/30 rounded-xl border border-border/50 group hover:border-accent/30 transition-all">
-                    <div className="flex items-center gap-4">
-                      <div className={`p-3 rounded-full ${app.status === 'Completed' ? 'bg-green-500/10 text-green-500' : 'bg-primary/10 text-primary'}`}>
-                        {app.status === 'Completed' ? <CheckCircle2 size={20} /> : <CalendarDays size={20} />}
-                      </div>
-                      <div>
-                        <h4 className="font-bold">{app.serviceType}</h4>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
-                          <Clock size={12} /> {app.date} at {app.time}
+                  <div key={app.id} className="p-4 bg-secondary/30 rounded-xl border border-border/50 group hover:border-accent/30 transition-all">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-4">
+                        <div className={`p-3 rounded-full ${app.status === 'Completed' ? 'bg-green-500/10 text-green-500' : 'bg-primary/10 text-primary'}`}>
+                          {app.status === 'Completed' ? <CheckCircle2 size={20} /> : <CalendarDays size={20} />}
+                        </div>
+                        <div>
+                          <h4 className="font-bold">{app.serviceType}</h4>
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                            <Clock size={12} /> {app.date} at {app.time}
+                          </div>
                         </div>
                       </div>
+                      <Badge className={
+                        app.status === 'Completed' 
+                          ? 'bg-green-500/10 text-green-500 border-green-500/20' 
+                          : app.status === 'Scheduled' 
+                          ? 'bg-primary/10 text-primary border-primary/20'
+                          : 'bg-destructive/10 text-destructive border-destructive/20'
+                      }>
+                        {app.status}
+                      </Badge>
                     </div>
-                    <Badge className={
-                      app.status === 'Completed' 
-                        ? 'bg-green-500/10 text-green-500 border-green-500/20' 
-                        : app.status === 'Scheduled' 
-                        ? 'bg-primary/10 text-primary border-primary/20'
-                        : 'bg-destructive/10 text-destructive border-destructive/20'
-                    }>
-                      {app.status}
-                    </Badge>
+                    {app.notes && (
+                      <div className="mt-2 p-3 bg-background/50 rounded-lg text-sm flex gap-2">
+                        <MessageSquare size={14} className="text-muted-foreground mt-0.5 shrink-0" />
+                        <p className="text-muted-foreground italic">{app.notes}</p>
+                      </div>
+                    )}
                   </div>
                 )) : (
                   <div className="py-20 text-center text-muted-foreground italic">

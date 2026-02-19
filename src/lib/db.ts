@@ -25,6 +25,7 @@ export interface Appointment {
   date: string;
   time: string;
   status: 'Scheduled' | 'Completed' | 'Cancelled';
+  notes?: string;
 }
 
 export interface Client {
@@ -64,7 +65,7 @@ export const clients: Client[] = [
       { amount: 1500, dueDate: '2023-11-01', status: 'Pending', stripeLink: '#' }
     ],
     appointments: [
-      { id: 'ap1', serviceType: 'Apple Product Repairs', date: '2023-11-15', time: '10:00 AM', status: 'Scheduled' }
+      { id: 'ap1', serviceType: 'Apple Product Repairs', date: '2023-11-15', time: '10:00 AM', status: 'Scheduled', notes: 'Main office iMac screen flickering.' }
     ]
   },
   {
@@ -82,13 +83,13 @@ export const clients: Client[] = [
       { amount: 4500, dueDate: '2023-10-15', status: 'Paid', stripeLink: '#' }
     ],
     appointments: [
-      { id: 'ap2', serviceType: 'Yard Grooming', date: '2023-10-28', time: '02:00 PM', status: 'Completed' }
+      { id: 'ap2', serviceType: 'Yard Grooming', date: '2023-10-28', time: '02:00 PM', status: 'Completed', notes: 'Backyard area needs extra attention near the pond.' }
     ]
   },
   {
     id: '3',
     name: 'Carbon Customs',
-    slug: 'blackwood-estates',
+    slug: 'carbon-customs',
     passcode: '9999',
     projects: [
       { title: 'Fleet Tuning', status: 'Planning', type: 'AutoTech', lastUpdated: '2023-10-22' }

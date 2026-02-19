@@ -324,25 +324,35 @@ export default function AdminPage() {
                                     <div className="space-y-4">
                                       <h4 className="font-bold">Scheduled Site Visits</h4>
                                       {selectedClient.appointments.length > 0 ? selectedClient.appointments.map((app) => (
-                                        <div key={app.id} className="flex items-center justify-between p-4 bg-card border rounded-xl shadow-sm">
-                                          <div className="flex items-center gap-4">
-                                            <div className="p-2 bg-primary/10 rounded-lg">
-                                              <CalendarDays size={20} className="text-primary" />
-                                            </div>
-                                            <div>
-                                              <p className="font-bold">{app.serviceType}</p>
-                                              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                                <Clock size={12} /> {app.date} at {app.time}
+                                        <div key={app.id} className="p-4 bg-card border rounded-xl shadow-sm space-y-4">
+                                          <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-4">
+                                              <div className="p-2 bg-primary/10 rounded-lg">
+                                                <CalendarDays size={20} className="text-primary" />
                                               </div>
-                                              <Badge variant="outline" className="mt-2">{app.status}</Badge>
+                                              <div>
+                                                <p className="font-bold">{app.serviceType}</p>
+                                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                                  <Clock size={12} /> {app.date} at {app.time}
+                                                </div>
+                                              </div>
                                             </div>
+                                            <Badge variant="outline">{app.status}</Badge>
                                           </div>
-                                          <div className="flex gap-2">
+
+                                          {app.notes && (
+                                            <div className="p-3 bg-secondary/50 rounded-lg text-sm border-l-2 border-accent">
+                                              <p className="text-xs font-bold text-accent uppercase tracking-tighter mb-1">Client Notes</p>
+                                              <p className="text-muted-foreground italic">{app.notes}</p>
+                                            </div>
+                                          )}
+
+                                          <div className="flex gap-2 justify-end pt-2 border-t">
                                             <Button size="sm" variant="outline" className="text-green-500 hover:bg-green-500/10" onClick={() => updateAppointmentStatus(app.id, 'Completed')}>
-                                              <CheckCircle2 size={16} />
+                                              <CheckCircle2 size={16} className="mr-2" /> Mark Completed
                                             </Button>
                                             <Button size="sm" variant="outline" className="text-destructive hover:bg-destructive/10" onClick={() => updateAppointmentStatus(app.id, 'Cancelled')}>
-                                              <XCircle size={16} />
+                                              <XCircle size={16} className="mr-2" /> Cancel
                                             </Button>
                                           </div>
                                         </div>
