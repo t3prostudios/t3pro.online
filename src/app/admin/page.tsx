@@ -3,44 +3,102 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Save, Plus, Trash2, ShieldCheck, UserCog } from 'lucide-react';
+import { 
+  ArrowLeft, 
+  Plus, 
+  Trash2, 
+  ShieldCheck, 
+  UserCog, 
+  Files, 
+  CreditCard, 
+  MessageSquare,
+  Settings,
+  Send,
+  Download,
+  ExternalLink
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { clients as initialClients, Client } from '@/lib/db';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from '@/components/ui/sheet';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import { clients as initialClients, Client, Asset, Invoice } from '@/lib/db';
 import { useToast } from '@/hooks/use-toast';
+import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+// Extended type for local admin state to handle messages
+interface AdminClient extends Client {
+  messages?: { id: string; text: string; date: string; sender: 'Admin' | 'Client' }[];
+}
 
 export default function AdminPage() {
-  const [clients, setClients] = useState<Client[]>(initialClients);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editForm, setEditForm] = useState<Partial<Client>>({});
+  const [clients, setClients] = useState<AdminClient[]>(initialClients.map(c => ({ ...c, messages: [] })));
+  const [selectedClient, setSelectedClient] = useState<AdminClient | null>(null);
   const { toast } = useToast();
 
-  const startEditing = (client: Client) => {
-    setEditingId(client.id);
-    setEditForm(client);
+  // New Item States
+  const [newAsset, setNewAsset] = useState<Partial<Asset>>({ category: 'Digital' });
+  const [newInvoice, setNewInvoice] = useState<Partial<Invoice>>({ status: 'Pending' });
+  const [newMessage, setNewMessage] = useState("");
+
+  const updateClient = (updatedClient: AdminClient) => {
+    setClients(prev => prev.map(c => c.id === updatedClient.id ? updatedClient : c));
+    setSelectedClient(updatedClient);
   };
 
-  const handleSave = () => {
-    if (!editingId) return;
-    
-    setClients(prev => prev.map(c => c.id === editingId ? { ...c, ...editForm } as Client : c));
-    setEditingId(null);
-    
-    toast({
-      title: "Client Updated",
-      description: "Changes have been saved to the local session.",
+  const handleAddAsset = () => {
+    if (!selectedClient || !newAsset.fileName || !newAsset.downloadUrl) return;
+    const asset: Asset = {
+      fileName: newAsset.fileName,
+      downloadUrl: newAsset.downloadUrl,
+      category: newAsset.category as any
+    };
+    updateClient({
+      ...selectedClient,
+      assets: [...selectedClient.assets, asset]
     });
+    setNewAsset({ category: 'Digital' });
+    toast({ title: "Asset Added", description: `${asset.fileName} is now in the client's vault.` });
+  };
+
+  const handleAddInvoice = () => {
+    if (!selectedClient || !newInvoice.amount || !newInvoice.dueDate) return;
+    const invoice: Invoice = {
+      amount: Number(newInvoice.amount),
+      dueDate: newInvoice.dueDate,
+      status: newInvoice.status as any,
+      stripeLink: '#'
+    };
+    updateClient({
+      ...selectedClient,
+      invoices: [...selectedClient.invoices, invoice]
+    });
+    setNewInvoice({ status: 'Pending' });
+    toast({ title: "Invoice Created", description: `Billing record for $${invoice.amount} issued.` });
+  };
+
+  const handleSendMessage = () => {
+    if (!selectedClient || !newMessage.trim()) return;
+    const msg = {
+      id: Math.random().toString(36).substr(2, 9),
+      text: newMessage,
+      date: new Date().toLocaleDateString(),
+      sender: 'Admin' as const
+    };
+    updateClient({
+      ...selectedClient,
+      messages: [...(selectedClient.messages || []), msg]
+    });
+    setNewMessage("");
+    toast({ title: "Message Sent", description: "The client will see this in their portal." });
   };
 
   const deleteClient = (id: string) => {
     setClients(prev => prev.filter(c => c.id !== id));
-    toast({
-      variant: "destructive",
-      title: "Client Deleted",
-      description: "The client profile has been removed.",
-    });
+    toast({ variant: "destructive", title: "Client Deleted", description: "Profile removed from directory." });
   };
 
   return (
@@ -67,10 +125,10 @@ export default function AdminPage() {
           <CardHeader>
             <CardTitle className="font-headline text-2xl flex items-center gap-2">
               <UserCog size={24} className="text-accent" />
-              Client Profile Manager
+              Client Directory
             </CardTitle>
             <CardDescription>
-              Modify client directory listings, access slugs, and security passcodes.
+              Manage identities and drill down into project-specific data.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -79,57 +137,147 @@ export default function AdminPage() {
                 <TableRow>
                   <TableHead>Organization Name</TableHead>
                   <TableHead>Portal Slug</TableHead>
-                  <TableHead>Security Passcode</TableHead>
+                  <TableHead>Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {clients.map((client) => (
                   <TableRow key={client.id} className="group">
+                    <TableCell className="font-semibold">{client.name}</TableCell>
+                    <TableCell><code className="bg-secondary px-2 py-1 rounded text-xs">/{client.slug}</code></TableCell>
                     <TableCell>
-                      {editingId === client.id ? (
-                        <Input 
-                          value={editForm.name} 
-                          onChange={e => setEditForm({ ...editForm, name: e.target.value })}
-                          className="max-w-[200px]"
-                        />
-                      ) : (
-                        <span className="font-semibold">{client.name}</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {editingId === client.id ? (
-                        <Input 
-                          value={editForm.slug} 
-                          onChange={e => setEditForm({ ...editForm, slug: e.target.value })}
-                          className="max-w-[150px]"
-                        />
-                      ) : (
-                        <code className="bg-secondary px-2 py-1 rounded text-xs">/{client.slug}</code>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {editingId === client.id ? (
-                        <Input 
-                          value={editForm.passcode} 
-                          onChange={e => setEditForm({ ...editForm, passcode: e.target.value })}
-                          className="max-w-[100px]"
-                        />
-                      ) : (
-                        <span className="font-mono text-accent">••••</span>
-                      )}
+                      <Badge variant="outline" className="border-green-500/20 text-green-500 bg-green-500/5">Active</Badge>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
-                        {editingId === client.id ? (
-                          <Button size="sm" onClick={handleSave} className="bg-green-600 hover:bg-green-700 text-white">
-                            <Save size={16} />
-                          </Button>
-                        ) : (
-                          <Button size="sm" variant="ghost" onClick={() => startEditing(client)} className="hover:bg-primary/10 hover:text-primary">
-                            Edit
-                          </Button>
-                        )}
+                        <Sheet>
+                          <SheetTrigger asChild>
+                            <Button size="sm" variant="outline" onClick={() => setSelectedClient(client)} className="hover:bg-accent/10 hover:text-accent">
+                              Manage
+                            </Button>
+                          </SheetTrigger>
+                          <SheetContent side="right" className="sm:max-w-[600px] overflow-y-auto">
+                            {selectedClient && (
+                              <>
+                                <SheetHeader className="mb-8">
+                                  <SheetTitle className="text-3xl font-headline">{selectedClient.name}</SheetTitle>
+                                  <SheetDescription>Command Center for {selectedClient.name}</SheetDescription>
+                                </SheetHeader>
+
+                                <Tabs defaultValue="identity" className="w-full">
+                                  <TabsList className="grid grid-cols-4 mb-8">
+                                    <TabsTrigger value="identity"><Settings size={16} /></TabsTrigger>
+                                    <TabsTrigger value="assets"><Files size={16} /></TabsTrigger>
+                                    <TabsTrigger value="billing"><CreditCard size={16} /></TabsTrigger>
+                                    <TabsTrigger value="messages"><MessageSquare size={16} /></TabsTrigger>
+                                  </TabsList>
+
+                                  {/* Identity Tab */}
+                                  <TabsContent value="identity" className="space-y-4">
+                                    <div className="grid gap-4">
+                                      <div className="space-y-2">
+                                        <label className="text-sm font-medium">Organization Name</label>
+                                        <Input value={selectedClient.name} onChange={e => updateClient({...selectedClient, name: e.target.value})} />
+                                      </div>
+                                      <div className="space-y-2">
+                                        <label className="text-sm font-medium">Access Passcode</label>
+                                        <Input value={selectedClient.passcode} onChange={e => updateClient({...selectedClient, passcode: e.target.value})} />
+                                      </div>
+                                    </div>
+                                  </TabsContent>
+
+                                  {/* Assets Tab */}
+                                  <TabsContent value="assets" className="space-y-6">
+                                    <div className="p-4 bg-secondary/20 rounded-xl border border-border space-y-4">
+                                      <h4 className="font-bold flex items-center gap-2"><Plus size={16} /> Add New Asset</h4>
+                                      <div className="grid grid-cols-2 gap-4">
+                                        <Input placeholder="File Name" value={newAsset.fileName || ""} onChange={e => setNewAsset({...newAsset, fileName: e.target.value})} />
+                                        <Select onValueChange={v => setNewAsset({...newAsset, category: v as any})}>
+                                          <SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger>
+                                          <SelectContent>
+                                            <SelectItem value="Digital">Digital</SelectItem>
+                                            <SelectItem value="3D">3D Render</SelectItem>
+                                            <SelectItem value="Property">Property</SelectItem>
+                                            <SelectItem value="AutoTech">Tech</SelectItem>
+                                          </SelectContent>
+                                        </Select>
+                                      </div>
+                                      <Input placeholder="Download URL (e.g. #)" value={newAsset.downloadUrl || ""} onChange={e => setNewAsset({...newAsset, downloadUrl: e.target.value})} />
+                                      <Button onClick={handleAddAsset} className="w-full bg-accent text-accent-foreground font-bold">Deploy to Vault</Button>
+                                    </div>
+                                    <div className="space-y-2">
+                                      <h4 className="font-bold">Current Assets</h4>
+                                      {selectedClient.assets.map((a, i) => (
+                                        <div key={i} className="flex items-center justify-between p-3 bg-card border rounded-lg">
+                                          <div className="flex items-center gap-3">
+                                            <Download size={16} className="text-muted-foreground" />
+                                            <div>
+                                              <p className="text-sm font-medium">{a.fileName}</p>
+                                              <p className="text-[10px] text-muted-foreground uppercase">{a.category}</p>
+                                            </div>
+                                          </div>
+                                          <Button variant="ghost" size="sm" className="text-destructive"><Trash2 size={14} /></Button>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </TabsContent>
+
+                                  {/* Billing Tab */}
+                                  <TabsContent value="billing" className="space-y-6">
+                                    <div className="p-4 bg-primary/5 rounded-xl border border-primary/20 space-y-4">
+                                      <h4 className="font-bold flex items-center gap-2 text-primary"><Plus size={16} /> Generate Invoice</h4>
+                                      <div className="grid grid-cols-2 gap-4">
+                                        <Input type="number" placeholder="Amount ($)" value={newInvoice.amount || ""} onChange={e => setNewInvoice({...newInvoice, amount: Number(e.target.value)})} />
+                                        <Input type="date" value={newInvoice.dueDate || ""} onChange={e => setNewInvoice({...newInvoice, dueDate: e.target.value})} />
+                                      </div>
+                                      <Button onClick={handleAddInvoice} className="w-full bg-primary text-primary-foreground font-bold">Issue Invoice</Button>
+                                    </div>
+                                    <div className="space-y-2">
+                                      <h4 className="font-bold">Billing History</h4>
+                                      {selectedClient.invoices.map((inv, i) => (
+                                        <div key={i} className="flex items-center justify-between p-3 bg-card border rounded-lg">
+                                          <div>
+                                            <p className="font-bold">${inv.amount.toLocaleString()}</p>
+                                            <p className="text-xs text-muted-foreground">Due: {inv.dueDate}</p>
+                                          </div>
+                                          <Badge className={inv.status === 'Paid' ? 'bg-green-500/10 text-green-500' : 'bg-yellow-500/10 text-yellow-500'}>
+                                            {inv.status}
+                                          </Badge>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </TabsContent>
+
+                                  {/* Messages Tab */}
+                                  <TabsContent value="messages" className="space-y-6">
+                                    <div className="space-y-4 h-[400px] overflow-y-auto p-4 border rounded-xl bg-secondary/10">
+                                      {selectedClient.messages?.length ? selectedClient.messages.map((m, i) => (
+                                        <div key={i} className={`flex flex-col ${m.sender === 'Admin' ? 'items-end' : 'items-start'}`}>
+                                          <div className={`max-w-[80%] p-3 rounded-2xl text-sm ${m.sender === 'Admin' ? 'bg-primary text-primary-foreground rounded-tr-none' : 'bg-muted rounded-tl-none'}`}>
+                                            {m.text}
+                                          </div>
+                                          <span className="text-[10px] text-muted-foreground mt-1">{m.date}</span>
+                                        </div>
+                                      )) : (
+                                        <div className="h-full flex flex-col items-center justify-center text-muted-foreground italic">
+                                          <MessageSquare size={32} className="mb-2 opacity-20" />
+                                          No communication history.
+                                        </div>
+                                      )}
+                                    </div>
+                                    <div className="flex gap-2">
+                                      <Textarea placeholder="Type a message..." value={newMessage} onChange={e => setNewMessage(e.target.value)} className="min-h-[80px]" />
+                                      <Button onClick={handleSendMessage} size="icon" className="h-full px-4 bg-accent text-accent-foreground">
+                                        <Send size={20} />
+                                      </Button>
+                                    </div>
+                                  </TabsContent>
+                                </Tabs>
+                              </>
+                            )}
+                          </SheetContent>
+                        </Sheet>
                         <Button 
                           size="sm" 
                           variant="ghost" 
