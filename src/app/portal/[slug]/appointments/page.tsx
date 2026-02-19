@@ -96,14 +96,16 @@ export default function AppointmentsPage() {
                 <label className="text-sm font-medium">Select Service</label>
                 <Select value={service} onValueChange={setService}>
                   <SelectTrigger className="w-full h-12 rounded-xl">
-                    <SelectValue placeholder="Choose a discipline..." />
+                    <SelectValue placeholder="Choose a service..." />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Yard Grooming">Yard Grooming</SelectItem>
+                    <SelectItem value="Yard Grooming">Full Service Yard Grooming</SelectItem>
                     <SelectItem value="Pressure Washing">Pressure Washing</SelectItem>
                     <SelectItem value="Drywall Painting">Drywall & Painting</SelectItem>
-                    <SelectItem value="Auto Detail Washing">Auto Detail & Washing</SelectItem>
-                    <SelectItem value="Apple Product Repairs">Apple Product Repairs</SelectItem>
+                    <SelectItem value="Auto Detail Washing">Car Detailing & Washing</SelectItem>
+                    <SelectItem value="iPad Screen Repair">iPad Screen Repair</SelectItem>
+                    <SelectItem value="3D Drafting">3D Drafting Consultation</SelectItem>
+                    <SelectItem value="Photo-Realistic Renders">Renders Consultation</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

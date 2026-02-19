@@ -25,7 +25,7 @@ export interface Invoice {
 
 export interface Appointment {
   id: string;
-  serviceType: 'Yard Grooming' | 'Pressure Washing' | 'Drywall Painting' | 'Auto Detail Washing' | 'Apple Product Repairs';
+  serviceType: 'Yard Grooming' | 'Pressure Washing' | 'Drywall Painting' | 'Auto Detail Washing' | 'iPad Screen Repair' | '3D Drafting' | 'Photo-Realistic Renders';
   date: string;
   time: string;
   status: 'Scheduled' | 'Completed' | 'Cancelled';
@@ -75,31 +75,31 @@ export const clients: Client[] = [
       { id: 'inv1', amount: 1500, dueDate: '2023-11-01', status: 'Pending', stripeLink: '#' }
     ],
     appointments: [
-      { id: 'ap1', serviceType: 'Apple Product Repairs', date: '2023-11-15', time: '10:00 AM', status: 'Scheduled', notes: 'Main office iMac screen flickering.' }
+      { id: 'ap1', serviceType: 'iPad Screen Repair', date: '2023-11-15', time: '10:00 AM', status: 'Scheduled', notes: 'Office iPad Pro 12.9" with cracked screen.' }
     ]
   }
 ];
 
 export const services: Service[] = [
-  // Digital
-  { id: 'd1', category: 'Digital', title: 'Web & Mobile Development', price: 2500, description: 'High-end digital infrastructure built for scale and performance.' },
-  { id: 'd2', category: 'Digital', title: 'Brand Identity Design', price: 1200, description: 'Complete visual language and strategic market positioning.' },
-  { id: 'd3', category: 'Digital', title: 'SEO & Digital Marketing', price: 800, description: 'Strategic growth and search engine visibility optimization.' },
+  // 1. Digital & Creative Studio
+  { id: 'd1', category: 'Digital', title: 'Web Design & Development', price: 2500, description: 'Creating and launching professional, high-performance websites built for scale.' },
+  { id: 'd2', category: 'Digital', title: 'Graphic Design', price: 500, description: 'Bespoke visual assets and custom designs for modern brand identities.' },
+  { id: 'd3', category: 'Digital', title: 'Business Cards', price: 150, description: 'Professional, print-ready business card designs that leave a lasting impression.' },
+  { id: 'd4', category: 'Digital', title: 'Flyers & Posters', price: 200, description: 'Eye-catching promotional materials for events, launches, or business marketing.' },
+  { id: 'd5', category: 'Digital', title: 'Commercials', price: 1500, description: 'High-end video production and editing for professional advertisements.' },
   
-  // 3D Design
-  { id: 'v1', category: '3D', title: 'Architectural Visualization', price: 1800, description: 'Hyper-realistic 3D renders for property development and marketing.' },
-  { id: 'v2', category: '3D', title: 'Product Prototyping', price: 950, description: 'Digital modeling and 3D printing preparation for hardware.' },
-  { id: 'v3', category: '3D', title: 'Character Design', price: 1100, description: 'Bespoke character modeling and rigging for digital media.' },
+  // 2. 3D Design & Visualization
+  { id: 'v1', category: '3D', title: '3D Drafting', price: 800, description: 'Precise technical drawings and structural modeling for engineering and architecture.' },
+  { id: 'v2', category: '3D', title: 'Photo-Realistic Renders', price: 1200, description: 'High-end architectural or product visualizations with hyper-realistic textures and lighting.' },
 
-  // Property
-  { id: 'p1', category: 'Property', title: 'Estate Maintenance', price: 350, description: 'Professional lawn grooming and exterior property care.' },
-  { id: 'p2', category: 'Property', title: 'Interior Refinement', price: 1500, description: 'Precision drywall repair, painting, and architectural finishing.' },
-  { id: 'p3', category: 'Property', title: 'Landscape Architecture', price: 2200, description: 'Complete outdoor environment design and execution.' },
+  // 3. Home & Property Maintenance
+  { id: 'p1', category: 'Property', title: 'Full Service Yard Grooming', price: 150, description: 'Complete lawn care, landscaping maintenance, and estate grooming.' },
+  { id: 'p2', category: 'Property', title: 'Pressure Washing', price: 250, description: 'Professional deep cleaning for exterior walls, siding, and driveways.' },
+  { id: 'p3', category: 'Property', title: 'Drywall & Painting', price: 1000, description: 'Precision interior repair, drywall installation, and premium painting finishes.' },
 
-  // Auto & Tech
-  { id: 't1', category: 'AutoTech', title: 'Mobile Auto Detail', price: 250, description: 'On-site high-end automotive cleaning and protection.' },
-  { id: 't2', category: 'AutoTech', title: 'IT Infrastructure Repair', price: 400, description: 'Specialized repair services for Apple products and network hardware.' },
-  { id: 't3', category: 'AutoTech', title: 'Smart Home Integration', price: 600, description: 'Seamless automation of property security, lighting, and HVAC.' }
+  // 4. Auto & Tech Services
+  { id: 't1', category: 'AutoTech', title: 'Car Detailing & Washing', price: 200, description: 'On-site deep cleaning and professional exterior washing for all vehicle types.' },
+  { id: 't2', category: 'AutoTech', title: 'iPad Screen Repair', price: 150, description: 'Specialized high-precision glass and LCD replacement for all iPad models.' }
 ];
 
 export async function getClientBySlug(slug: string) {

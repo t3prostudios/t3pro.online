@@ -47,13 +47,13 @@ export default function ClientServicesPage() {
       <Tabs defaultValue="digital" className="w-full">
         <TabsList className="grid grid-cols-4 w-full h-14 bg-secondary/30 rounded-2xl p-1 mb-8">
           <TabsTrigger value="digital" className="rounded-xl gap-2 text-sm font-bold uppercase tracking-wider">
-            <Sparkles size={16} /> Digital
+            <Sparkles size={16} /> Digital & Creative
           </TabsTrigger>
           <TabsTrigger value="3d" className="rounded-xl gap-2 text-sm font-bold uppercase tracking-wider">
-            <Box size={16} /> 3D Design
+            <Box size={16} /> 3D Visualization
           </TabsTrigger>
           <TabsTrigger value="property" className="rounded-xl gap-2 text-sm font-bold uppercase tracking-wider">
-            <Home size={16} /> Property
+            <Home size={16} /> Home & Property
           </TabsTrigger>
           <TabsTrigger value="autotech" className="rounded-xl gap-2 text-sm font-bold uppercase tracking-wider">
             <Smartphone size={16} /> Auto & Tech
@@ -62,26 +62,53 @@ export default function ClientServicesPage() {
 
         {/* Digital Section */}
         <TabsContent value="digital" className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <ServiceCard 
-              title="Web & Mobile Development"
-              description="High-end digital infrastructure built for scale and performance."
+              title="Web Design & Development"
+              description="Creating and launching professional websites."
               price={2500}
-              onPurchase={() => handlePurchase("Web Development")}
+              onPurchase={() => handlePurchase("Web Design & Development")}
               options={[
-                { label: "Tier", type: "select", items: ["Basic Portfolio", "E-Commerce", "Enterprise Custom"] },
-                { label: "SEO Optimization", type: "checkbox" },
-                { label: "Cloud Hosting Set-up", type: "checkbox" }
+                { label: "Platform", type: "select", items: ["Custom React/Next.js", "Shopify", "Static Portfolio"] },
+                { label: "Hosting Setup", type: "checkbox" }
               ]}
             />
             <ServiceCard 
-              title="Brand Identity Design"
-              description="Complete visual language and strategic market positioning."
-              price={1200}
-              onPurchase={() => handlePurchase("Brand Identity")}
+              title="Graphic Design"
+              description="Custom visuals for brands."
+              price={500}
+              onPurchase={() => handlePurchase("Graphic Design")}
               options={[
-                { label: "Complexity", type: "select", items: ["Logo Only", "Full Stationery", "Brand Bible"] },
-                { label: "Social Media Kit", type: "checkbox" }
+                { label: "Asset Type", type: "select", items: ["Social Media Kit", "Full Branding", "Custom Illustrations"] }
+              ]}
+            />
+            <ServiceCard 
+              title="Business Cards"
+              description="Professional print-ready card designs."
+              price={150}
+              onPurchase={() => handlePurchase("Business Cards")}
+              options={[
+                { label: "Finish", type: "select", items: ["Matte", "Glossy", "Foil Pressed"] },
+                { label: "Double Sided", type: "checkbox" }
+              ]}
+            />
+            <ServiceCard 
+              title="Flyers & Posters"
+              description="Promotional materials for events or businesses."
+              price={200}
+              onPurchase={() => handlePurchase("Flyers & Posters")}
+              options={[
+                { label: "Size", type: "select", items: ["A4 Standard", "A3 Poster", "Digital Only"] }
+              ]}
+            />
+            <ServiceCard 
+              title="Commercials"
+              description="Video production and editing for advertisements."
+              price={1500}
+              onPurchase={() => handlePurchase("Commercials")}
+              options={[
+                { label: "Duration", type: "select", items: ["15 Seconds", "30 Seconds", "60 Seconds"] },
+                { label: "Voiceover", type: "checkbox" }
               ]}
             />
           </div>
@@ -91,23 +118,23 @@ export default function ClientServicesPage() {
         <TabsContent value="3d" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <ServiceCard 
-              title="Architectural Visualization"
-              description="Hyper-realistic 3D renders for property development and marketing."
-              price={1800}
-              onPurchase={() => handlePurchase("3D Visualization")}
+              title="3D Drafting"
+              description="Technical drawings and structural modeling."
+              price={800}
+              onPurchase={() => handlePurchase("3D Drafting")}
               options={[
-                { label: "Output", type: "select", items: ["Single Room", "Full Floorplan", "Exterior Scene"] },
-                { label: "4K High-Res Upgrade", type: "checkbox" },
-                { label: "VR Walkthrough", type: "checkbox" }
+                { label: "Software", type: "select", items: ["AutoCAD", "SolidWorks", "Revit"] },
+                { label: "BOM Included", type: "checkbox" }
               ]}
             />
             <ServiceCard 
-              title="Product Prototyping"
-              description="Digital modeling and 3D printing preparation for hardware."
-              price={950}
-              onPurchase={() => handlePurchase("Product Prototyping")}
+              title="Photo-Realistic Renders"
+              description="High-end architectural or product visualizations."
+              price={1200}
+              onPurchase={() => handlePurchase("Photo-Realistic Renders")}
               options={[
-                { label: "Detail Level", type: "select", items: ["Concept Model", "Technical CAD", "Render-Ready"] }
+                { label: "Environment", type: "select", items: ["Studio Lighting", "Natural Exterior", "Interior Scene"] },
+                { label: "4K High-Res", type: "checkbox" }
               ]}
             />
           </div>
@@ -115,26 +142,35 @@ export default function ClientServicesPage() {
 
         {/* Property Section */}
         <TabsContent value="property" className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <ServiceCard 
-              title="Estate Maintenance"
-              description="Professional lawn grooming and exterior property care."
-              price={350}
-              onPurchase={() => handlePurchase("Estate Maintenance")}
+              title="Full Service Yard Grooming"
+              description="Complete lawn care and landscaping maintenance."
+              price={150}
+              onPurchase={() => handlePurchase("Yard Grooming")}
               options={[
-                { label: "Frequency", type: "select", items: ["Weekly", "Bi-Weekly", "One-Time Deep Clean"] },
-                { label: "Include Edging", type: "checkbox" },
+                { label: "Frequency", type: "select", items: ["Weekly", "Bi-Weekly", "Monthly"] },
                 { label: "Debris Removal", type: "checkbox" }
               ]}
             />
             <ServiceCard 
-              title="Interior Refinement"
-              description="Precision drywall repair, painting, and architectural finishing."
-              price={1500}
-              onPurchase={() => handlePurchase("Interior Refinement")}
+              title="Pressure Washing"
+              description="Cleaning exterior walls, siding, and driveways."
+              price={250}
+              onPurchase={() => handlePurchase("Pressure Washing")}
               options={[
-                { label: "Scope", type: "select", items: ["Room Only", "Full Floor", "Touch-ups"] },
-                { label: "Premium Zero-VOC Paint", type: "checkbox" }
+                { label: "Surface", type: "select", items: ["Full Exterior", "Driveway Only", "Deck/Patio"] },
+                { label: "Chemical Treatment", type: "checkbox" }
+              ]}
+            />
+            <ServiceCard 
+              title="Drywall & Painting"
+              description="Interior repair, installation, and professional finishes."
+              price={1000}
+              onPurchase={() => handlePurchase("Drywall & Painting")}
+              options={[
+                { label: "Scope", type: "select", items: ["Single Room", "Full Floor", "Touch-ups Only"] },
+                { label: "Premium Paint", type: "checkbox" }
               ]}
             />
           </div>
@@ -144,23 +180,23 @@ export default function ClientServicesPage() {
         <TabsContent value="autotech" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <ServiceCard 
-              title="Mobile Auto Detail"
-              description="On-site high-end automotive cleaning and protection."
-              price={250}
-              onPurchase={() => handlePurchase("Auto Detail")}
+              title="Car Detailing & Washing"
+              description="Deep cleaning and exterior washing for vehicles."
+              price={200}
+              onPurchase={() => handlePurchase("Car Detailing")}
               options={[
-                { label: "Package", type: "select", items: ["Interior Only", "Exterior Ceramic", "Full Platinum"] },
-                { label: "Engine Bay Clean", type: "checkbox" }
+                { label: "Package", type: "select", items: ["Silver (Wash/Vac)", "Gold (Interior Deep Clean)", "Platinum (Full Detail)"] },
+                { label: "Ceramic Coating", type: "checkbox" }
               ]}
             />
             <ServiceCard 
-              title="IT Infrastructure Repair"
-              description="Specialized repair services for Apple products and network hardware."
-              price={400}
-              onPurchase={() => handlePurchase("IT Repair")}
+              title="iPad Screen Repair"
+              description="Specialized glass and LCD replacement for tablets."
+              price={150}
+              onPurchase={() => handlePurchase("iPad Repair")}
               options={[
-                { label: "Device Type", type: "select", items: ["MacBook/iMac", "Network Server", "Smart Home Hub"] },
-                { label: "Express 24h Service", type: "checkbox" }
+                { label: "Model", type: "select", items: ["iPad Air", "iPad Pro", "iPad Mini"] },
+                { label: "Same Day Service", type: "checkbox" }
               ]}
             />
           </div>
@@ -190,9 +226,9 @@ function ServiceCard({ title, description, price, onPurchase, options }: {
           <h3 className="text-xl font-bold font-headline">{title}</h3>
           <span className="text-accent font-bold text-lg font-headline">From ${price}</span>
         </div>
-        <CardDescription className="text-sm">{description}</CardDescription>
+        <CardDescription className="text-sm line-clamp-2">{description}</CardDescription>
       </CardHeader>
-      <CardContent className="flex-1 space-y-6 py-4">
+      <CardContent className="flex-1 space-y-4 py-4">
         {options.map((opt, i) => (
           <div key={i} className="space-y-2">
             <Label className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">{opt.label}</Label>
@@ -223,7 +259,7 @@ function ServiceCard({ title, description, price, onPurchase, options }: {
       </CardContent>
       <CardFooter className="pt-2">
         <Button onClick={onPurchase} className="w-full h-12 bg-accent hover:bg-accent/90 text-accent-foreground font-bold rounded-xl gap-2">
-          <ShoppingCart size={18} /> Book New Project
+          <ShoppingCart size={18} /> Book Project
         </Button>
       </CardFooter>
     </Card>
