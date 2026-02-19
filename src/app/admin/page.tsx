@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { 
   ArrowLeft, 
@@ -25,7 +25,8 @@ import {
   Lock,
   ExternalLink,
   Eye,
-  EyeOff
+  EyeOff,
+  AlertTriangle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,12 +46,24 @@ import {
   DialogFooter, 
   DialogTrigger 
 } from '@/components/ui/dialog';
+import { 
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { clients as initialClients, Client, Asset, Invoice, Appointment } from '@/lib/db';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { handleMessageNotification } from '@/lib/integrations';
 import { cn } from '@/lib/utils';
+import { parse, addHours, isBefore } from 'date-fns';
 
 interface AdminClient extends Client {
   messages?: { id: string; text: string; date: string; sender: 'Admin' | 'Client' }[];
@@ -78,10 +91,53 @@ export default function AdminPage() {
 
   const newClientsCount = clients.filter(c => c.isNew).length;
 
-  const updateClient = (updatedClient: AdminClient) => {
+  const updateClient = useCallback((updatedClient: AdminClient) => {
     setClients(prev => prev.map(c => c.id === updatedClient.id ? updatedClient : c));
     setSelectedClient(updatedClient);
-  };
+  }, []);
+
+  // Auto-deletion logic: Prune appointments 1 hour after they've passed
+  useEffect(() => {
+    const pruneInterval = setInterval(() => {
+      setClients(prevClients => {
+        let changed = false;
+        const updatedClients = prevClients.map(client => {
+          if (!client.appointments || client.appointments.length === 0) return client;
+          
+          const now = new Date();
+          const validAppointments = client.appointments.filter(app => {
+            try {
+              // Parse date and time (e.g., "2023-10-24" and "10:00 AM")
+              const appDateTime = parse(`${app.date} ${app.time}`, 'yyyy-MM-dd h:mm a', new Date());
+              // Expiration is 1 hour after the scheduled time
+              const expirationTime = addHours(appDateTime, 1);
+              return !isBefore(expirationTime, now);
+            } catch (e) {
+              return true; // Keep if parsing fails to be safe
+            }
+          });
+
+          if (validAppointments.length !== client.appointments.length) {
+            changed = true;
+            return { ...client, appointments: validAppointments };
+          }
+          return client;
+        });
+
+        if (changed) {
+          // Update selected client if currently viewed
+          if (selectedClient) {
+            const updatedSelected = updatedClients.find(c => c.id === selectedClient.id);
+            if (updatedSelected) setSelectedClient(updatedSelected);
+          }
+          return updatedClients;
+        }
+        return prevClients;
+      });
+    }, 60000); // Check every minute
+
+    return () => clearInterval(pruneInterval);
+  }, [selectedClient]);
 
   const handleAddClient = () => {
     if ((!newClientData.name && !newClientData.fullName) || !newClientData.slug || !newClientData.passcode || !newClientData.email || !newClientData.phoneNumber) {
@@ -162,6 +218,16 @@ export default function AdminPage() {
     toast({ variant: "destructive", title: "Asset Deleted", description: "The file has been removed from the client's vault." });
   };
 
+  const handleDeleteAppointment = (appId: string) => {
+    if (!selectedClient) return;
+    const updatedApps = selectedClient.appointments.filter(a => a.id !== appId);
+    updateClient({
+      ...selectedClient,
+      appointments: updatedApps
+    });
+    toast({ variant: "destructive", title: "Appointment Removed", description: "The session has been deleted from the record." });
+  };
+
   const handleAddInvoice = () => {
     if (!selectedClient || !newInvoice.amount || !newInvoice.dueDate) return;
     const invoice: Invoice = {
@@ -220,9 +286,40 @@ export default function AdminPage() {
               {app.status}
             </Badge>
           </div>
-          <div className="flex items-center gap-3 text-[10px] text-muted-foreground font-medium">
-            <span className="flex items-center gap-1"><CalendarDays size={10} /> {app.date}</span>
-            <span className="flex items-center gap-1"><Clock size={10} /> {app.time}</span>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3 text-[10px] text-muted-foreground font-medium mr-2">
+              <span className="flex items-center gap-1"><CalendarDays size={10} /> {app.date}</span>
+              <span className="flex items-center gap-1"><Clock size={10} /> {app.time}</span>
+            </div>
+            
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button 
+                  size="icon" 
+                  variant="ghost" 
+                  className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                >
+                  <Trash2 size={14} />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete Appointment?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Are you sure you want to remove this scheduled session for <span className="font-bold">{app.serviceType}</span>? This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction 
+                    onClick={() => handleDeleteAppointment(app.id)}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    Confirm Delete
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </div>
         {app.notes && (
