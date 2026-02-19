@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo } from "react";
@@ -37,6 +36,8 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { doc, setDoc } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 
 export default function ShopPage() {
   const [activeCategory, setActiveCategory] = useState("All");
@@ -71,7 +72,7 @@ export default function ShopPage() {
     setIsRegisterOpen(true);
   };
 
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
+  const handleRegisterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.fullName || !formData.email || !formData.phoneNumber) {
       toast({
@@ -87,49 +88,53 @@ export default function ShopPage() {
     const slug = slugBase.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
     const passcode = Math.floor(1000 + Math.random() * 9000).toString();
     
-    // Save to Firestore
-    try {
-      const clientRef = doc(db, 'clients', clientId);
-      await setDoc(clientRef, {
-        id: clientId,
-        name: formData.name || "",
-        fullName: formData.fullName,
-        email: formData.email,
-        phoneNumber: formData.phoneNumber,
-        slug: slug,
-        passcode: passcode,
-        isNew: true,
-        projects: selectedService ? [{
-          title: selectedService.title,
-          status: 'Planning',
-          type: selectedService.category,
-          lastUpdated: new Date().toISOString()
-        }] : [],
-        assets: [],
-        invoices: selectedService ? [{
-          id: 'inv-' + Math.random().toString(36).substr(2, 5),
-          amount: selectedService.price,
-          dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-          status: 'Pending',
-          stripeLink: '#'
-        }] : [],
-        appointments: []
-      });
+    const clientRef = doc(db, 'clients', clientId);
+    const clientData = {
+      id: clientId,
+      name: formData.name || "",
+      fullName: formData.fullName,
+      email: formData.email,
+      phoneNumber: formData.phoneNumber,
+      slug: slug,
+      passcode: passcode,
+      isNew: true,
+      projects: selectedService ? [{
+        title: selectedService.title,
+        status: 'Planning',
+        type: selectedService.category,
+        lastUpdated: new Date().toISOString()
+      }] : [],
+      assets: [],
+      invoices: selectedService ? [{
+        id: 'inv-' + Math.random().toString(36).substr(2, 5),
+        amount: selectedService.price,
+        dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        status: 'Pending',
+        stripeLink: '#'
+      }] : [],
+      appointments: []
+    };
 
-      toast({
-        title: "Profile Created",
-        description: `Welcome, ${formData.fullName}. Your project portal is ready. Your initial access passcode is: ${passcode}`
-      });
+    // Use non-blocking setDoc
+    setDoc(clientRef, clientData)
+      .then(() => {
+        toast({
+          title: "Profile Created",
+          description: `Welcome, ${formData.fullName}. Your project portal is ready. Your initial access passcode is: ${passcode}`
+        });
 
-      setIsRegisterOpen(false);
-      router.push(`/portal/${slug}`);
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Registration Failed",
-        description: "Could not create your profile. Please try again."
+        setIsRegisterOpen(false);
+        router.push(`/portal/${slug}`);
+      })
+      .catch(async (error) => {
+        const permissionError = new FirestorePermissionError({
+          path: clientRef.path,
+          operation: 'create',
+          requestResourceData: clientData,
+        } satisfies SecurityRuleContext);
+
+        errorEmitter.emit('permission-error', permissionError);
       });
-    }
   };
 
   const getCategoryImage = (category: string, index: number) => {

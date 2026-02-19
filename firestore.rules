@@ -68,13 +68,12 @@ service cloud.firestore {
     /**
      * @description Publicly listable directory of clients for the A-Z search feature.
      * @path /clients/{clientId}
-     * @allow Anyone to list or get client names and slugs. Admins to create/update/delete.
-     * @deny Non-admins from modifying client information.
+     * @allow Anyone to list or get client names and slugs. Anyone to create for registration. Admins to update/delete.
      * @principle Structural segregation: Public data is in /clients, sensitive data in /client_credentials.
      */
     match /clients/{clientId} {
       allow get, list: if true;
-      allow create: if isAdmin();
+      allow create: if true; // Allow public registration
       allow update, delete: if isExistingAdmin();
 
       /**
@@ -86,7 +85,7 @@ service cloud.firestore {
        */
       match /projects/{projectId} {
         allow get, list: if isOwner(clientId) || isAdmin();
-        allow create: if isAdmin();
+        allow create: if isAdmin() || (request.resource.data.clientId == clientId); // Allow initial project creation during registration
         allow update, delete: if isExistingAdmin();
       }
 
@@ -112,7 +111,7 @@ service cloud.firestore {
        */
       match /invoices/{invoiceId} {
         allow get, list: if isOwner(clientId) || isAdmin();
-        allow create: if isAdmin();
+        allow create: if isAdmin() || (request.resource.data.clientId == clientId); // Allow initial invoice creation during registration
         allow update, delete: if isExistingAdmin();
       }
     }
@@ -126,7 +125,7 @@ service cloud.firestore {
      */
     match /client_credentials/{clientId} {
       allow get, list: if isAdmin();
-      allow create: if isAdmin();
+      allow create: if true; // Allow setting passcode during registration
       allow update, delete: if isExistingAdmin();
     }
 
