@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { 
   ArrowLeft, 
@@ -24,7 +24,8 @@ import {
   Terminal,
   Save,
   Mail,
-  Phone
+  Phone,
+  FileCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -90,6 +91,9 @@ export default function AdminPage() {
   const [newLog, setNewLog] = useState<Partial<ServiceLog>>({ type: 'Physical Labor' });
   const [editingLogId, setEditingLogId] = useState<string | null>(null);
 
+  const previewInputRef = useRef<HTMLInputElement>(null);
+  const officialInputRef = useRef<HTMLInputElement>(null);
+
   // Combine Firestore and Static clients for the admin view
   const allClients = useMemo(() => {
     const combined = [...staticClients];
@@ -146,9 +150,35 @@ export default function AdminPage() {
     toast({ title: "Lead Approved" });
   };
 
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, type: 'preview' | 'official') => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const base64String = reader.result as string;
+      if (type === 'preview') {
+        setNewAsset(prev => ({ 
+          ...prev, 
+          watermarkedUrl: base64String, 
+          fileName: prev.fileName || file.name 
+        }));
+        toast({ title: "Preview file ready" });
+      } else {
+        setNewAsset(prev => ({ 
+          ...prev, 
+          officialUrl: base64String, 
+          fileName: prev.fileName || file.name 
+        }));
+        toast({ title: "Official file ready" });
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleAddAsset = () => {
     if (!selectedClient || !newAsset.fileName || !newAsset.watermarkedUrl || !newAsset.officialUrl) {
-      toast({ variant: "destructive", title: "Error", description: "Missing URLs" });
+      toast({ variant: "destructive", title: "Missing Files", description: "Please upload both preview and official files." });
       return;
     }
     const asset: Asset = {
@@ -352,20 +382,48 @@ export default function AdminPage() {
                                   </TabsContent>
                                   <TabsContent value="assets" className="space-y-6">
                                     <div className="p-4 bg-secondary/20 rounded-xl border space-y-4">
-                                      <h4 className="font-bold flex items-center gap-2"><Upload size={16} className="text-accent" /> Upload Asset</h4>
-                                      <Input placeholder="File Name" value={newAsset.fileName || ""} onChange={e => setNewAsset({...newAsset, fileName: e.target.value})} />
-                                      <Input placeholder="Preview URL" value={newAsset.watermarkedUrl || ""} onChange={e => setNewAsset({...newAsset, watermarkedUrl: e.target.value})} />
-                                      <Input placeholder="Official URL" value={newAsset.officialUrl || ""} onChange={e => setNewAsset({...newAsset, officialUrl: e.target.value})} />
-                                      <div className="flex items-center justify-between"><Label>Allow Download</Label><Switch checked={newAsset.isDownloadable} onCheckedChange={v => setNewAsset({...newAsset, isDownloadable: v})} /></div>
-                                      <Button onClick={handleAddAsset} className="w-full bg-accent text-accent-foreground font-bold">Deploy File</Button>
+                                      <h4 className="font-bold flex items-center gap-2"><Upload size={16} className="text-accent" /> Deploy New Asset</h4>
+                                      <Input placeholder="Display Name (e.g. Project_Draft_V1.png)" value={newAsset.fileName || ""} onChange={e => setNewAsset({...newAsset, fileName: e.target.value})} />
+                                      
+                                      <div className="grid grid-cols-2 gap-4">
+                                        <div className="space-y-2">
+                                          <Label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Preview (Watermarked)</Label>
+                                          <Button 
+                                            variant="outline" 
+                                            size="sm"
+                                            className={cn("w-full border-dashed h-20 flex-col gap-2", newAsset.watermarkedUrl && "border-accent bg-accent/5")} 
+                                            onClick={() => previewInputRef.current?.click()}
+                                          >
+                                            {newAsset.watermarkedUrl ? <FileCheck size={18} className="text-accent" /> : <Upload size={18} className="text-muted-foreground" />}
+                                            <span className="text-[10px]">{newAsset.watermarkedUrl ? "File Uploaded" : "Upload Preview"}</span>
+                                          </Button>
+                                          <input type="file" ref={previewInputRef} className="hidden" onChange={(e) => handleFileUpload(e, 'preview')} accept="image/*" />
+                                        </div>
+                                        <div className="space-y-2">
+                                          <Label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Official (High-Res)</Label>
+                                          <Button 
+                                            variant="outline" 
+                                            size="sm"
+                                            className={cn("w-full border-dashed h-20 flex-col gap-2", newAsset.officialUrl && "border-accent bg-accent/5")} 
+                                            onClick={() => officialInputRef.current?.click()}
+                                          >
+                                            {newAsset.officialUrl ? <FileCheck size={18} className="text-accent" /> : <Lock size={18} className="text-muted-foreground" />}
+                                            <span className="text-[10px]">{newAsset.officialUrl ? "File Uploaded" : "Upload Official"}</span>
+                                          </Button>
+                                          <input type="file" ref={officialInputRef} className="hidden" onChange={(e) => handleFileUpload(e, 'official')} />
+                                        </div>
+                                      </div>
+
+                                      <div className="flex items-center justify-between"><Label>Allow Instant Download</Label><Switch checked={newAsset.isDownloadable} onCheckedChange={v => setNewAsset({...newAsset, isDownloadable: v})} /></div>
+                                      <Button onClick={handleAddAsset} className="w-full bg-accent text-accent-foreground font-bold h-12 rounded-xl">Deploy Asset</Button>
                                     </div>
                                     <div className="space-y-2">
                                       {selectedClient.assets?.map((a) => (
                                         <div key={a.id} className="flex items-center justify-between p-3 bg-card border rounded-lg">
-                                          <span className="text-sm">{a.fileName}</span>
+                                          <span className="text-sm font-medium">{a.fileName}</span>
                                           <div className="flex items-center gap-2">
                                             <Switch checked={a.isDownloadable} onCheckedChange={() => toggleAssetDownload(a.id!)} />
-                                            <Button size="icon" variant="ghost" onClick={() => handleDeleteAsset(a.id!)}><Trash2 size={14} /></Button>
+                                            <Button size="icon" variant="ghost" className="hover:text-destructive" onClick={() => handleDeleteAsset(a.id!)}><Trash2 size={14} /></Button>
                                           </div>
                                         </div>
                                       ))}
