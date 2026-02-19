@@ -117,23 +117,31 @@ export default function ShopPage() {
         status: 'Pending',
         stripeLink: '#'
       }] : [],
-      appointments: []
+      appointments: [],
+      serviceLogs: [{
+        id: 'initial-' + clientId,
+        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        details: `Project environment established for ${selectedService?.title || 'Initial Engagement'}.`,
+        type: 'Tech Services'
+      }]
     };
 
     try {
-      // Save profile and credentials in parallel
-      await Promise.all([
-        setDoc(clientRef, clientData),
-        setDoc(credsRef, { clientId, passcode })
-      ]);
+      // Explicitly wait for the write to complete before proceeding
+      await setDoc(clientRef, clientData);
+      await setDoc(credsRef, { clientId, passcode });
 
       toast({
-        title: "Profile Created",
-        description: `Welcome, ${formData.fullName}. Your initial access passcode is: ${passcode}`
+        title: "Environment Established",
+        description: `Welcome, ${formData.fullName}. Redirecting to your private vault...`
       });
 
-      setIsRegisterOpen(false);
-      router.push(`/portal/${slug}`);
+      // Brief delay to ensure indexing/replication
+      setTimeout(() => {
+        setIsRegisterOpen(false);
+        router.push(`/portal/${slug}`);
+      }, 800);
+      
     } catch (error: any) {
       setIsSubmitting(false);
       const permissionError = new FirestorePermissionError({
