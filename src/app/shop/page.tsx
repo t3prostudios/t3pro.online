@@ -35,6 +35,8 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { doc, setDoc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
 
 export default function ShopPage() {
   const [activeCategory, setActiveCategory] = useState("All");
@@ -44,6 +46,7 @@ export default function ShopPage() {
   const [formData, setFormData] = useState({ name: '', fullName: '', email: '', phoneNumber: '' });
   const { toast } = useToast();
   const router = useRouter();
+  const db = useFirestore();
 
   const filteredServices = useMemo(() => {
     if (activeCategory === "All") return services;
@@ -68,7 +71,7 @@ export default function ShopPage() {
     setIsRegisterOpen(true);
   };
 
-  const handleRegisterSubmit = (e: React.FormEvent) => {
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.fullName || !formData.email || !formData.phoneNumber) {
       toast({
@@ -79,16 +82,54 @@ export default function ShopPage() {
       return;
     }
 
+    const clientId = Math.random().toString(36).substr(2, 9);
     const slugBase = formData.name || formData.fullName;
     const slug = slugBase.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+    const passcode = Math.floor(1000 + Math.random() * 9000).toString();
     
-    toast({
-      title: "Profile Created",
-      description: `Welcome, ${formData.fullName}. Your project portal is ready.`
-    });
+    // Save to Firestore
+    try {
+      const clientRef = doc(db, 'clients', clientId);
+      await setDoc(clientRef, {
+        id: clientId,
+        name: formData.name || "",
+        fullName: formData.fullName,
+        email: formData.email,
+        phoneNumber: formData.phoneNumber,
+        slug: slug,
+        passcode: passcode,
+        isNew: true,
+        projects: selectedService ? [{
+          title: selectedService.title,
+          status: 'Planning',
+          type: selectedService.category,
+          lastUpdated: new Date().toISOString()
+        }] : [],
+        assets: [],
+        invoices: selectedService ? [{
+          id: 'inv-' + Math.random().toString(36).substr(2, 5),
+          amount: selectedService.price,
+          dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+          status: 'Pending',
+          stripeLink: '#'
+        }] : [],
+        appointments: []
+      });
 
-    setIsRegisterOpen(false);
-    router.push(`/portal/${slug}`);
+      toast({
+        title: "Profile Created",
+        description: `Welcome, ${formData.fullName}. Your project portal is ready. Your initial access passcode is: ${passcode}`
+      });
+
+      setIsRegisterOpen(false);
+      router.push(`/portal/${slug}`);
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Registration Failed",
+        description: "Could not create your profile. Please try again."
+      });
+    }
   };
 
   const getCategoryImage = (category: string, index: number) => {

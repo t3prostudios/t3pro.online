@@ -5,15 +5,33 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Search, ChevronRight, ArrowLeft } from "lucide-react";
-import { clients, Client } from "@/lib/db";
+import { clients as staticClients, Client } from "@/lib/db";
 import { PasscodeModal } from "@/components/passcode-modal";
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
 
 export default function DirectoryPage() {
   const [search, setSearch] = useState("");
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+  const db = useFirestore();
+
+  const clientsQuery = useMemoFirebase(() => collection(db, 'clients'), [db]);
+  const { data: firestoreClients, isLoading } = useCollection<Client>(clientsQuery);
+
+  const allClients = useMemo(() => {
+    const combined = [...staticClients];
+    if (firestoreClients) {
+      firestoreClients.forEach(fc => {
+        if (!combined.find(c => c.id === fc.id)) {
+          combined.push(fc);
+        }
+      });
+    }
+    return combined;
+  }, [firestoreClients]);
 
   const filteredClients = useMemo(() => {
-    return clients
+    return allClients
       .filter(client => {
         const displayName = client.name || client.fullName || "";
         return displayName.toLowerCase().includes(search.toLowerCase());
@@ -23,9 +41,8 @@ export default function DirectoryPage() {
         const nameB = b.name || b.fullName || "";
         return nameA.localeCompare(nameB);
       });
-  }, [search]);
+  }, [search, allClients]);
 
-  // Group by first letter
   const groupedClients = useMemo(() => {
     const groups: Record<string, Client[]> = {};
     filteredClients.forEach(client => {
@@ -58,7 +75,11 @@ export default function DirectoryPage() {
       </header>
 
       <div className="space-y-12">
-        {Object.entries(groupedClients).length > 0 ? (
+        {isLoading ? (
+          <div className="text-center py-20">
+            <p className="text-muted-foreground">Loading partners...</p>
+          </div>
+        ) : Object.entries(groupedClients).length > 0 ? (
           Object.entries(groupedClients).map(([letter, group]) => (
             <section key={letter} className="relative">
               <div className="sticky top-0 bg-background/80 backdrop-blur-sm z-10 py-2 mb-4 border-b border-border">

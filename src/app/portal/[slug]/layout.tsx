@@ -1,17 +1,49 @@
 
-import { PortalSidebar } from "@/components/portal-sidebar";
-import { getClientBySlug } from "@/lib/db";
-import { notFound } from "next/navigation";
+"use client";
 
-export default async function PortalLayout({
+import { use, useMemo } from "react";
+import { PortalSidebar } from "@/components/portal-sidebar";
+import { clients as staticClients, Client } from "@/lib/db";
+import { notFound } from "next/navigation";
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+
+export default function PortalLayout({
   children,
   params,
 }: {
   children: React.ReactNode;
   params: Promise<{ slug: string }>;
 }) {
-  const { slug } = await params;
-  const client = await getClientBySlug(slug);
+  const { slug } = use(params);
+  const db = useFirestore();
+
+  // Query Firestore for a client with the matching slug
+  const clientQuery = useMemoFirebase(() => 
+    query(collection(db, 'clients'), where('slug', '==', slug)), 
+  [db, slug]);
+  
+  const { data: firestoreClients, isLoading } = useCollection<Client>(clientQuery);
+
+  const client = useMemo(() => {
+    // Check Firestore results first
+    if (firestoreClients && firestoreClients.length > 0) {
+      return firestoreClients[0];
+    }
+    // Fallback to static data
+    return staticClients.find(c => c.slug === slug);
+  }, [firestoreClients, slug]);
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="text-center">
+          <div className="w-8 h-8 border-4 border-accent border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-muted-foreground font-headline">Authorizing Portal Access...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!client) {
     notFound();
@@ -24,7 +56,7 @@ export default async function PortalLayout({
         <header className="mb-12 flex justify-between items-center">
           <div>
             <h1 className="text-sm font-semibold text-accent uppercase tracking-widest mb-1 font-headline">Portal Access</h1>
-            <h2 className="text-3xl font-bold font-headline">{client.name}</h2>
+            <h2 className="text-3xl font-bold font-headline">{client.name || client.fullName}</h2>
           </div>
           <div className="flex items-center gap-3 bg-card px-4 py-2 rounded-full border border-border">
             <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
