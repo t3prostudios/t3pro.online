@@ -10,8 +10,10 @@ import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { CalendarDays, Clock, CheckCircle2 } from "lucide-react";
+import { CalendarDays, Clock, CheckCircle2, Calendar as CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 export default function AppointmentsPage() {
   const params = useParams();
@@ -52,6 +54,8 @@ export default function AppointmentsPage() {
 
     setAppointments([newAppointment, ...appointments]);
     setService("");
+    // The date remains selected as per user request until after confirmation.
+    
     toast({
       title: "Appointment Scheduled",
       description: `Your ${service} appointment is set for ${format(date, "PPP")}.`,
@@ -79,7 +83,7 @@ export default function AppointmentsPage() {
               <div className="space-y-2">
                 <label className="text-sm font-medium">Select Service</label>
                 <Select value={service} onValueChange={setService}>
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger className="w-full h-12 rounded-xl">
                     <SelectValue placeholder="Choose a discipline..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -94,14 +98,28 @@ export default function AppointmentsPage() {
 
               <div className="space-y-2">
                 <label className="text-sm font-medium">Pick a Date</label>
-                <div className="border rounded-xl p-4 bg-secondary/10 flex justify-center">
-                  <Calendar
-                    mode="single"
-                    selected={date}
-                    onSelect={setDate}
-                    className="rounded-md"
-                  />
-                </div>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant={"outline"}
+                      className={cn(
+                        "w-full justify-start text-left font-normal h-12 rounded-xl border-input bg-background hover:bg-accent hover:text-accent-foreground",
+                        !date && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {date ? format(date, "PPP") : <span>Pick a date</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={date}
+                      onSelect={setDate}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
               </div>
 
               <Button onClick={handleSchedule} className="w-full bg-accent text-accent-foreground font-bold h-12 rounded-xl">
