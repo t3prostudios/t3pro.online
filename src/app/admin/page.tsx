@@ -264,11 +264,11 @@ export default function AdminPage() {
                                     </SheetHeader>
                                     <Tabs defaultValue="identity">
                                       <TabsList className="grid grid-cols-5 mb-8">
-                                        <TabsTrigger value="identity"><Settings size={16} /></TabsTrigger>
-                                        <TabsTrigger value="assets"><Files size={16} /></TabsTrigger>
-                                        <TabsTrigger value="appointments"><CalendarDays size={16} /></TabsTrigger>
-                                        <TabsTrigger value="billing"><CreditCard size={16} /></TabsTrigger>
-                                        <TabsTrigger value="messages"><MessageSquare size={16} /></TabsTrigger>
+                                        <TabsTrigger value="identity" title="Settings"><Settings size={16} /></TabsTrigger>
+                                        <TabsTrigger value="assets" title="Vault"><Files size={16} /></TabsTrigger>
+                                        <TabsTrigger value="appointments" title="Calendar"><CalendarDays size={16} /></TabsTrigger>
+                                        <TabsTrigger value="billing" title="Billing"><CreditCard size={16} /></TabsTrigger>
+                                        <TabsTrigger value="messages" title="Messages"><MessageSquare size={16} /></TabsTrigger>
                                       </TabsList>
 
                                       <TabsContent value="identity" className="space-y-4">
@@ -318,6 +318,43 @@ export default function AdminPage() {
                                               <Badge variant="outline" className="text-[10px] border-accent/20 text-accent">Secured</Badge>
                                             </div>
                                           ))}
+                                        </div>
+                                      </TabsContent>
+
+                                      <TabsContent value="appointments" className="space-y-6">
+                                        <div className="space-y-4">
+                                          {selectedClient.appointments && selectedClient.appointments.length > 0 ? (
+                                            selectedClient.appointments.map((app, i) => (
+                                              <div key={i} className="flex items-center justify-between p-4 bg-secondary/20 border rounded-xl group hover:border-accent/30 transition-all">
+                                                <div className="flex flex-col gap-1 w-full">
+                                                  <div className="flex items-center justify-between">
+                                                    <div className="flex items-center gap-2">
+                                                      <span className="font-bold text-sm">{app.serviceType}</span>
+                                                      <Badge variant="outline" className="text-[10px] h-5 border-primary/30 text-primary">
+                                                        {app.status}
+                                                      </Badge>
+                                                    </div>
+                                                    <div className="flex items-center gap-3 text-[10px] text-muted-foreground font-medium">
+                                                      <span className="flex items-center gap-1"><CalendarDays size={10} /> {app.date}</span>
+                                                      <span className="flex items-center gap-1"><Clock size={10} /> {app.time}</span>
+                                                    </div>
+                                                  </div>
+                                                  {app.notes && (
+                                                    <div className="mt-2 p-3 bg-background/50 rounded-lg border-l-2 border-accent/30">
+                                                      <p className="text-[10px] text-muted-foreground italic leading-relaxed">
+                                                        "{app.notes}"
+                                                      </p>
+                                                    </div>
+                                                  )}
+                                                </div>
+                                              </div>
+                                            ))
+                                          ) : (
+                                            <div className="text-center py-20 text-muted-foreground italic border-2 border-dashed rounded-3xl">
+                                              <CalendarDays size={32} className="mx-auto mb-2 opacity-20" />
+                                              <p className="text-sm">No scheduled sessions</p>
+                                            </div>
+                                          )}
                                         </div>
                                       </TabsContent>
 
