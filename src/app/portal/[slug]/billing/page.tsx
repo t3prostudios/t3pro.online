@@ -51,9 +51,21 @@ export default function BillingPage() {
       );
       setInvoices(updatedInvoices);
 
+      // Automatically delete watermarked photos from the client's profile upon payment success
+      if (client) {
+        // Update local state to reflect change immediately
+        setClient({
+          ...client,
+          assets: []
+        });
+        
+        // Mutate the mock DB reference to simulate persistence across navigation
+        client.assets = [];
+      }
+
       toast({
         title: "Payment Successful",
-        description: "Official files are being delivered to your email via SendGrid.",
+        description: "Official files are being delivered to your email. Watermarked previews have been removed from your vault.",
       });
 
       // Trigger Integration Logic (SendGrid)
