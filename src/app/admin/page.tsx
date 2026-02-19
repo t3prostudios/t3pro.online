@@ -24,7 +24,9 @@ import {
   UserPlus,
   Users,
   Lock,
-  ExternalLink
+  ExternalLink,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,6 +35,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 import { 
   Dialog, 
   DialogContent, 
@@ -68,7 +72,7 @@ export default function AdminPage() {
     passcode: '' 
   });
 
-  const [newAsset, setNewAsset] = useState<Partial<Asset>>({ category: 'Digital' });
+  const [newAsset, setNewAsset] = useState<Partial<Asset>>({ category: 'Digital', isDownloadable: false });
   const [newInvoice, setNewInvoice] = useState<Partial<Invoice>>({ status: 'Pending' });
   const [newMessage, setNewMessage] = useState("");
 
@@ -121,17 +125,31 @@ export default function AdminPage() {
       return;
     }
     const asset: Asset = {
+      id: Math.random().toString(36).substr(2, 9),
       fileName: newAsset.fileName,
       watermarkedUrl: newAsset.watermarkedUrl,
       officialUrl: newAsset.officialUrl,
-      category: newAsset.category as any
+      category: newAsset.category as any,
+      isDownloadable: newAsset.isDownloadable || false
     };
     updateClient({
       ...selectedClient,
       assets: [...selectedClient.assets, asset]
     });
-    setNewAsset({ category: 'Digital' });
+    setNewAsset({ category: 'Digital', isDownloadable: false });
     toast({ title: "Asset Deployed", description: "Previews and official files linked." });
+  };
+
+  const toggleAssetDownload = (assetId: string) => {
+    if (!selectedClient) return;
+    const updatedAssets = selectedClient.assets.map(a => 
+      a.id === assetId ? { ...a, isDownloadable: !a.isDownloadable } : a
+    );
+    updateClient({
+      ...selectedClient,
+      assets: updatedAssets
+    });
+    toast({ title: "Download Access Updated" });
   };
 
   const handleAddInvoice = () => {
@@ -308,6 +326,16 @@ export default function AdminPage() {
                                               <Input placeholder="URL for Email Delivery" value={newAsset.officialUrl || ""} onChange={e => setNewAsset({...newAsset, officialUrl: e.target.value})} />
                                             </div>
                                           </div>
+                                          <div className="flex items-center justify-between bg-background p-3 rounded-lg border">
+                                            <div className="flex flex-col gap-0.5">
+                                              <Label className="text-xs font-bold">Client Download Access</Label>
+                                              <span className="text-[10px] text-muted-foreground">Allow client to download this file from portal</span>
+                                            </div>
+                                            <Switch 
+                                              checked={newAsset.isDownloadable} 
+                                              onCheckedChange={(checked) => setNewAsset({...newAsset, isDownloadable: checked})}
+                                            />
+                                          </div>
                                           <Select onValueChange={v => setNewAsset({...newAsset, category: v as any})}>
                                             <SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger>
                                             <SelectContent>
@@ -323,10 +351,22 @@ export default function AdminPage() {
                                           {selectedClient.assets.map((a, i) => (
                                             <div key={i} className="flex items-center justify-between p-3 bg-card border rounded-lg">
                                               <div className="flex flex-col">
-                                                <span className="text-sm font-medium">{a.fileName}</span>
+                                                <div className="flex items-center gap-2">
+                                                  <span className="text-sm font-medium">{a.fileName}</span>
+                                                  {a.isDownloadable ? <Eye size={12} className="text-accent" /> : <EyeOff size={12} className="text-muted-foreground" />}
+                                                </div>
                                                 <span className="text-[9px] text-muted-foreground">Portal Preview: {a.watermarkedUrl}</span>
                                               </div>
-                                              <Badge variant="outline" className="text-[10px] border-accent/20 text-accent">Secured</Badge>
+                                              <div className="flex items-center gap-4">
+                                                <div className="flex items-center gap-2">
+                                                  <span className="text-[10px] font-bold uppercase text-muted-foreground">DL</span>
+                                                  <Switch 
+                                                    checked={a.isDownloadable} 
+                                                    onCheckedChange={() => toggleAssetDownload(a.id!)}
+                                                  />
+                                                </div>
+                                                <Badge variant="outline" className="text-[10px] border-accent/20 text-accent">Secured</Badge>
+                                              </div>
                                             </div>
                                           ))}
                                         </div>

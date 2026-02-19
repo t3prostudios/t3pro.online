@@ -5,15 +5,17 @@ import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import { getClientBySlug, Client } from "@/lib/db";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { Download, ImageIcon, Box, Hammer, Laptop, Lock } from "lucide-react";
+import { Download, ImageIcon, Box, Hammer, Laptop, Lock, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
 
 export default function DigitalVault() {
   const params = useParams();
   const slug = params.slug as string;
   const [client, setClient] = useState<Client | null>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     async function fetchClient() {
@@ -22,6 +24,22 @@ export default function DigitalVault() {
     }
     fetchClient();
   }, [slug]);
+
+  const handleDownload = (fileName: string, url: string) => {
+    toast({
+      title: "Download Starting",
+      description: `Preparing ${fileName} for download.`,
+    });
+    
+    // Simulate direct download
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', fileName);
+    document.body.appendChild(link);
+    // In a real browser environment with actual remote URLs, 
+    // we would use a proper fetch or direct link approach.
+    window.open(url, '_blank');
+  };
 
   if (!client) return null;
 
@@ -54,14 +72,32 @@ export default function DigitalVault() {
               <CardContent className="p-4">
                 <h4 className="font-semibold truncate">{asset.fileName}</h4>
                 <div className="flex items-center gap-2 mt-2">
-                  <Lock size={12} className="text-accent" />
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Official File Delivered Post-Payment</span>
+                  {asset.isDownloadable ? (
+                    <>
+                      <Download size={12} className="text-green-500" />
+                      <span className="text-[10px] text-green-500 font-bold uppercase tracking-widest">Download Authorized</span>
+                    </>
+                  ) : (
+                    <>
+                      <Lock size={12} className="text-accent" />
+                      <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Official File Delivered Post-Payment</span>
+                    </>
+                  )}
                 </div>
               </CardContent>
               <CardFooter className="p-4 pt-0">
-                <Button className="w-full bg-secondary hover:bg-primary hover:text-primary-foreground transition-all gap-2 cursor-not-allowed opacity-50">
-                  <Download size={16} /> Download Locked
-                </Button>
+                {asset.isDownloadable ? (
+                  <Button 
+                    onClick={() => handleDownload(asset.fileName, asset.watermarkedUrl)}
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground gap-2 transition-all"
+                  >
+                    <Download size={16} /> Download File
+                  </Button>
+                ) : (
+                  <Button className="w-full bg-secondary hover:bg-secondary/80 text-muted-foreground gap-2 cursor-not-allowed opacity-50">
+                    <Lock size={16} /> Download Locked
+                  </Button>
+                )}
               </CardFooter>
             </Card>
           ))}

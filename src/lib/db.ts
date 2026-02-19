@@ -7,10 +7,12 @@ export interface Project {
 }
 
 export interface Asset {
+  id?: string;
   fileName: string;
   watermarkedUrl: string;
   officialUrl: string;
   category: 'Digital' | '3D' | 'Property' | 'AutoTech';
+  isDownloadable?: boolean;
 }
 
 export interface Invoice {
@@ -67,7 +69,7 @@ export const clients: Client[] = [
       { title: 'Server Maintenance', status: 'Completed', type: 'AutoTech', lastUpdated: '2023-10-15' }
     ],
     assets: [
-      { fileName: 'Logo_Final_Preview.png', watermarkedUrl: 'https://picsum.photos/seed/watermark/400/300', officialUrl: 'https://picsum.photos/seed/hq/400/300', category: 'Digital' }
+      { id: 'ast1', fileName: 'Logo_Final_Preview.png', watermarkedUrl: 'https://picsum.photos/seed/watermark/400/300', officialUrl: 'https://picsum.photos/seed/hq/400/300', category: 'Digital', isDownloadable: false }
     ],
     invoices: [
       { id: 'inv1', amount: 1500, dueDate: '2023-11-01', status: 'Pending', stripeLink: '#' }
