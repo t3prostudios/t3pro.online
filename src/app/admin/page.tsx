@@ -106,7 +106,12 @@ export default function AdminPage() {
   };
 
   const handleApproveLead = (id: string) => {
-    setClients(prev => prev.map(c => c.id === id ? { ...c, isNew: false } : c));
+    setClients(prev => prev.map(c => {
+      if (c.id === id) {
+        return { ...c, isNew: false };
+      }
+      return c;
+    }));
     toast({ title: "Lead Approved", description: "Partner moved to directory." });
   };
 
@@ -155,14 +160,12 @@ export default function AdminPage() {
       sender: 'Admin' as const
     };
     
-    // Update local state
     const updatedClient = {
       ...selectedClient,
       messages: [...(selectedClient.messages || []), msg]
     };
     updateClient(updatedClient);
 
-    // Trigger Email Notification (SendGrid)
     handleMessageNotification(selectedClient, newMessage);
 
     setNewMessage("");
@@ -374,6 +377,38 @@ export default function AdminPage() {
                                             <Input type="date" value={newInvoice.dueDate || ""} onChange={e => setNewInvoice({...newInvoice, dueDate: e.target.value})} />
                                           </div>
                                           <Button onClick={handleAddInvoice} className="w-full bg-primary text-primary-foreground font-bold">Issue via Stripe</Button>
+                                        </div>
+
+                                        <div className="space-y-4">
+                                          <h4 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">Invoice History</h4>
+                                          {selectedClient.invoices.length > 0 ? (
+                                            <Table>
+                                              <TableHeader>
+                                                <TableRow>
+                                                  <TableHead>Amount</TableHead>
+                                                  <TableHead>Due Date</TableHead>
+                                                  <TableHead className="text-right">Status</TableHead>
+                                                </TableRow>
+                                              </TableHeader>
+                                              <TableBody>
+                                                {selectedClient.invoices.map((inv) => (
+                                                  <TableRow key={inv.id}>
+                                                    <TableCell className="font-bold">${inv.amount.toLocaleString()}</TableCell>
+                                                    <TableCell className="text-xs">{inv.dueDate}</TableCell>
+                                                    <TableCell className="text-right">
+                                                      <Badge variant={inv.status === 'Paid' ? 'default' : 'outline'} className={inv.status === 'Paid' ? 'bg-green-500/10 text-green-500 border-green-500/20' : ''}>
+                                                        {inv.status}
+                                                      </Badge>
+                                                    </TableCell>
+                                                  </TableRow>
+                                                ))}
+                                              </TableBody>
+                                            </Table>
+                                          ) : (
+                                            <div className="text-center py-10 border border-dashed rounded-xl text-muted-foreground italic text-sm">
+                                              No past invoices recorded.
+                                            </div>
+                                          )}
                                         </div>
                                       </TabsContent>
 
