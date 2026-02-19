@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from "react";
@@ -44,6 +45,7 @@ export default function ShopPage() {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
   const [selectedService, setSelectedService] = useState<Service | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({ name: '', fullName: '', email: '', phoneNumber: '' });
   const { toast } = useToast();
   const router = useRouter();
@@ -72,7 +74,7 @@ export default function ShopPage() {
     setIsRegisterOpen(true);
   };
 
-  const handleRegisterSubmit = (e: React.FormEvent) => {
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.fullName || !formData.email || !formData.phoneNumber) {
       toast({
@@ -83,12 +85,15 @@ export default function ShopPage() {
       return;
     }
 
+    setIsSubmitting(true);
     const clientId = Math.random().toString(36).substr(2, 9);
     const slugBase = formData.name || formData.fullName;
     const slug = slugBase.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
     const passcode = Math.floor(1000 + Math.random() * 9000).toString();
     
     const clientRef = doc(db, 'clients', clientId);
+    const credsRef = doc(db, 'client_credentials', clientId);
+
     const clientData = {
       id: clientId,
       name: formData.name || "",
@@ -115,26 +120,36 @@ export default function ShopPage() {
       appointments: []
     };
 
-    // Use non-blocking setDoc
-    setDoc(clientRef, clientData)
-      .then(() => {
-        toast({
-          title: "Profile Created",
-          description: `Welcome, ${formData.fullName}. Your project portal is ready. Your initial access passcode is: ${passcode}`
-        });
+    try {
+      // Save profile and credentials in parallel
+      await Promise.all([
+        setDoc(clientRef, clientData),
+        setDoc(credsRef, { clientId, passcode })
+      ]);
 
-        setIsRegisterOpen(false);
-        router.push(`/portal/${slug}`);
-      })
-      .catch(async (error) => {
-        const permissionError = new FirestorePermissionError({
-          path: clientRef.path,
-          operation: 'create',
-          requestResourceData: clientData,
-        } satisfies SecurityRuleContext);
-
-        errorEmitter.emit('permission-error', permissionError);
+      toast({
+        title: "Profile Created",
+        description: `Welcome, ${formData.fullName}. Your initial access passcode is: ${passcode}`
       });
+
+      setIsRegisterOpen(false);
+      router.push(`/portal/${slug}`);
+    } catch (error: any) {
+      setIsSubmitting(false);
+      const permissionError = new FirestorePermissionError({
+        path: clientRef.path,
+        operation: 'create',
+        requestResourceData: clientData,
+      } satisfies SecurityRuleContext);
+
+      errorEmitter.emit('permission-error', permissionError);
+      
+      toast({
+        variant: "destructive",
+        title: "Registration Failed",
+        description: "There was a problem establishing your environment. Please try again."
+      });
+    }
   };
 
   const getCategoryImage = (category: string, index: number) => {
@@ -235,16 +250,8 @@ export default function ShopPage() {
             </Card>
           ))}
         </div>
-
-        {filteredServices.length === 0 && (
-          <div className="text-center py-40">
-            <h3 className="text-2xl font-bold font-headline mb-2 text-foreground">No services found</h3>
-            <p className="text-muted-foreground">Try selecting a different category from the toggle above.</p>
-          </div>
-        )}
       </main>
 
-      {/* Step 1: Service Details Dialog */}
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
         <DialogContent className="sm:max-w-[600px] rounded-3xl border-border bg-card">
           <DialogHeader className="items-center text-center">
@@ -290,7 +297,6 @@ export default function ShopPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Step 2: Registration Modal */}
       <Dialog open={isRegisterOpen} onOpenChange={setIsRegisterOpen}>
         <DialogContent className="sm:max-w-[425px] rounded-3xl border-border bg-card">
           <DialogHeader className="items-center text-center">
@@ -350,8 +356,8 @@ export default function ShopPage() {
               </div>
             </div>
             <div className="pt-4 flex flex-col gap-3">
-              <Button type="submit" className="w-full h-12 bg-accent text-accent-foreground font-bold rounded-xl">
-                Create Profile & Book Project
+              <Button type="submit" disabled={isSubmitting} className="w-full h-12 bg-accent text-accent-foreground font-bold rounded-xl">
+                {isSubmitting ? "Establishing..." : "Create Profile & Book Project"}
               </Button>
               <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground uppercase font-bold tracking-widest">
                 <Lock size={10} /> Secure Partner Registration
@@ -360,16 +366,6 @@ export default function ShopPage() {
           </form>
         </DialogContent>
       </Dialog>
-
-      <footer className="border-t border-border py-20 px-6">
-        <div className="max-w-7xl mx-auto text-center">
-          <h2 className="text-3xl font-bold font-headline mb-4 text-foreground">Need something custom?</h2>
-          <p className="text-muted-foreground mb-8">Our teams specialize in bespoke projects across all disciplines.</p>
-          <Button variant="outline" className="rounded-full px-12 h-14 border-primary text-primary hover:bg-primary/10 font-bold">
-            Contact Project Desk
-          </Button>
-        </div>
-      </footer>
     </div>
   );
 }

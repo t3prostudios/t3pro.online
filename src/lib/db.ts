@@ -56,8 +56,29 @@ export interface Service {
   features: string[];
 }
 
-// Static clients list is now empty as profiles are managed via Firestore
-export const clients: Client[] = [];
+// Initial clients list with the requested HoneyTheBarber profile
+export const clients: Client[] = [
+  {
+    id: 'honey-001',
+    name: 'HoneyTheBarber',
+    fullName: 'Tori Mason',
+    email: 'Honeythebarber@gmail.com',
+    phoneNumber: '323-326-2955',
+    slug: 'honeythebarber',
+    passcode: '1995', // Default starting passcode
+    projects: [
+      {
+        title: 'Brand Identity Suite',
+        status: 'Planning',
+        type: 'Digital',
+        lastUpdated: new Date().toISOString()
+      }
+    ],
+    assets: [],
+    invoices: [],
+    appointments: []
+  }
+];
 
 export const services: Service[] = [
   // 1. Digital & Creative Studio

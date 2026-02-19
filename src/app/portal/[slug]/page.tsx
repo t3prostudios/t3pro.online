@@ -1,16 +1,48 @@
 
-import { getClientBySlug } from "@/lib/db";
-import { notFound } from "next/navigation";
+"use client";
+
+import { useMemo } from "react";
+import { useParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Clock, CheckCircle2, Hammer, Layers, Terminal } from "lucide-react";
-import { generateServiceLogSummary } from "@/ai/flows/generate-service-log-summary";
+import { Clock, CheckCircle2, Layers, Terminal } from "lucide-react";
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { clients as staticClients, Client } from "@/lib/db";
 
-export default async function PortalOverview({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const client = await getClientBySlug(slug);
+export default function PortalOverview() {
+  const params = useParams();
+  const slug = params.slug as string;
+  const db = useFirestore();
 
-  if (!client) notFound();
+  // Query Firestore for the client data in real-time
+  const clientQuery = useMemoFirebase(() => 
+    query(collection(db, 'clients'), where('slug', '==', slug)), 
+  [db, slug]);
+  
+  const { data: firestoreClients, isLoading } = useCollection<Client>(clientQuery);
+
+  const client = useMemo(() => {
+    if (firestoreClients && firestoreClients.length > 0) return firestoreClients[0];
+    return staticClients.find(c => c.slug === slug);
+  }, [firestoreClients, slug]);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent"></div>
+      </div>
+    );
+  }
+
+  if (!client) {
+    return (
+      <div className="text-center py-20">
+        <h2 className="text-2xl font-bold font-headline mb-2">Profile Not Found</h2>
+        <p className="text-muted-foreground">We couldn't locate this project environment.</p>
+      </div>
+    );
+  }
 
   // Simulate recent physical work logs
   const logs = [
@@ -19,12 +51,9 @@ export default async function PortalOverview({ params }: { params: Promise<{ slu
     { date: 'Oct 20, 2023', details: 'Network architecture stress test completed successfully.', type: 'Tech Services' }
   ];
 
-  // Get AI summary for the latest log
-  const latestLogSummary = await generateServiceLogSummary({
-    projectName: client.projects[0]?.title || "General Engagement",
-    clientName: client.name,
-    updateDetails: logs[0].details
-  });
+  const pendingInvoices = client.invoices?.filter(i => i.status === 'Pending').length || 0;
+  const activeProjects = client.projects?.filter(p => p.status !== 'Completed').length || 0;
+  const completedTasks = client.projects?.filter(p => p.status === 'Completed').length || 0;
 
   return (
     <div className="space-y-8">
@@ -36,7 +65,7 @@ export default async function PortalOverview({ params }: { params: Promise<{ slu
             <Layers className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{client.projects.filter(p => p.status !== 'Completed').length}</div>
+            <div className="text-2xl font-bold">{activeProjects}</div>
           </CardContent>
         </Card>
         <Card className="bg-card border-border">
@@ -45,7 +74,7 @@ export default async function PortalOverview({ params }: { params: Promise<{ slu
             <CheckCircle2 className="h-4 w-4 text-accent" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{client.projects.filter(p => p.status === 'Completed').length}</div>
+            <div className="text-2xl font-bold">{completedTasks}</div>
           </CardContent>
         </Card>
         <Card className="bg-card border-border">
@@ -54,7 +83,7 @@ export default async function PortalOverview({ params }: { params: Promise<{ slu
             <Clock className="h-4 w-4 text-yellow-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{client.invoices.filter(i => i.status === 'Pending').length}</div>
+            <div className="text-2xl font-bold">{pendingInvoices}</div>
           </CardContent>
         </Card>
       </div>
@@ -68,7 +97,7 @@ export default async function PortalOverview({ params }: { params: Promise<{ slu
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {client.projects.map((project, i) => (
+              {client.projects?.map((project, i) => (
                 <div key={i} className="flex items-center justify-between p-4 bg-secondary/30 rounded-lg">
                   <div>
                     <h4 className="font-semibold">{project.title}</h4>
@@ -79,6 +108,9 @@ export default async function PortalOverview({ params }: { params: Promise<{ slu
                   </Badge>
                 </div>
               ))}
+              {(!client.projects || client.projects.length === 0) && (
+                <p className="text-center py-4 text-muted-foreground italic text-sm">No project history available.</p>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -88,7 +120,7 @@ export default async function PortalOverview({ params }: { params: Promise<{ slu
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle className="font-headline">Service Log</CardTitle>
-              <CardDescription>AI-summarized progress updates.</CardDescription>
+              <CardDescription>High-fidelity progress updates.</CardDescription>
             </div>
             <div className="p-2 bg-primary/10 rounded-full">
               <Terminal className="w-5 h-5 text-primary" />
@@ -96,16 +128,6 @@ export default async function PortalOverview({ params }: { params: Promise<{ slu
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
-              <div className="p-4 bg-primary/5 border border-primary/20 rounded-xl relative">
-                <div className="absolute top-2 right-4 text-[10px] font-bold text-primary uppercase tracking-tighter">AI Summary</div>
-                <p className="text-sm font-medium leading-relaxed italic">
-                  "{latestLogSummary.summary}"
-                </p>
-                <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
-                  <Clock size={12} /> Last update: Today
-                </div>
-              </div>
-
               <div className="space-y-4 border-l-2 border-border ml-2 pl-6">
                 {logs.map((log, i) => (
                   <div key={i} className="relative">
