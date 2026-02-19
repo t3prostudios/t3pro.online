@@ -1,4 +1,3 @@
-
 export interface Project {
   title: string;
   status: 'In Progress' | 'Completed' | 'Planning';
@@ -40,6 +39,7 @@ export interface Client {
   assets: Asset[];
   invoices: Invoice[];
   appointments: Appointment[];
+  isNew?: boolean; // New property to track new leads
 }
 
 export interface Service {
@@ -107,7 +107,22 @@ export const clients: Client[] = [
     ],
     assets: [],
     invoices: [],
-    appointments: []
+    appointments: [],
+    isNew: true // Simulated new lead
+  },
+  {
+    id: '4',
+    name: 'Carbon Customs',
+    fullName: 'Chris Carbon',
+    email: 'chris@carbon.io',
+    phoneNumber: '555-0404',
+    slug: 'carbon-customs',
+    passcode: '0000',
+    projects: [],
+    assets: [],
+    invoices: [],
+    appointments: [],
+    isNew: true // Simulated new lead
   }
 ];
 
