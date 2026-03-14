@@ -2,13 +2,18 @@
 /**
  * Praxis Connect Integrations Logic
  * 
- * This file contains placeholders for Stripe and SendGrid API integrations.
+ * This file contains the SendGrid API integration for automated email delivery.
  */
 
 import { Client, Invoice } from './db';
+import sgMail from '@sendgrid/mail';
 
 const SENDGRID_API_KEY = process.env.SENDGRID_API_KEY || 'SG.placeholder_key';
-const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || 'sk_test_placeholder';
+
+// Initialize SendGrid only if a valid-looking key is provided
+if (SENDGRID_API_KEY && !SENDGRID_API_KEY.startsWith('SG.placeholder')) {
+  sgMail.setApiKey(SENDGRID_API_KEY);
+}
 
 /**
  * Handles post-payment automation.
@@ -17,7 +22,6 @@ const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || 'sk_test_placeholder'
 export async function handlePaymentSuccess(client: Client, invoice: Invoice) {
   console.log(`[Stripe] Payment verified for ${client.name || client.fullName}. Invoice: ${invoice.id}`);
   
-  // Find official files to deliver
   const assetsToDeliver = client.assets;
 
   if (assetsToDeliver.length === 0) {
@@ -25,28 +29,40 @@ export async function handlePaymentSuccess(client: Client, invoice: Invoice) {
     return;
   }
 
-  // Simulate SendGrid Email Payload
   const emailPayload = {
-    to: client.email,
-    from: 'delivery@praxisconnect.com',
+    to: client.email!,
+    from: 'delivery@praxisconnect.com', // Must be a verified sender in your SendGrid account
     subject: `Official Files Delivered: ${client.name || client.fullName}`,
     html: `
-      <h1>Your Project Files are Ready</h1>
-      <p>Thank you for your payment of $${invoice.amount}.</p>
-      <p>You can download your official high-resolution files using the secure links below:</p>
-      <ul>
-        ${assetsToDeliver.map(asset => `<li><a href="${asset.officialUrl}">${asset.fileName}</a></li>`).join('')}
-      </ul>
-      <p>Secure Link valid for 24 hours.</p>
+      <div style="font-family: sans-serif; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <h1 style="color: #1888b8;">Your Project Files are Ready</h1>
+        <p>Thank you for your payment of <strong>$${invoice.amount.toLocaleString()}</strong>.</p>
+        <p>You can download your official high-resolution files using the secure links below:</p>
+        <ul style="list-style: none; padding: 0;">
+          ${assetsToDeliver.map(asset => `
+            <li style="margin-bottom: 10px; padding: 15px; background: #f4f4f4; border-radius: 8px; border: 1px solid #eee;">
+              <div style="font-weight: bold; margin-bottom: 5px;">${asset.fileName}</div>
+              <a href="${asset.officialUrl}" style="color: #1888b8; font-size: 14px; text-decoration: none;">Download Official Asset →</a>
+            </li>
+          `).join('')}
+        </ul>
+        <p style="font-size: 11px; color: #999; margin-top: 30px; text-align: center;">
+          Secure links are intended for your organization only. Links expire after 24 hours.
+        </p>
+      </div>
     `
   };
 
-  console.log('[SendGrid] Sending automated delivery email...', emailPayload);
-  
-  // Real implementation would use:
-  // const sgMail = require('@sendgrid/mail');
-  // sgMail.setApiKey(SENDGRID_API_KEY);
-  // await sgMail.send(emailPayload);
+  try {
+    if (SENDGRID_API_KEY && !SENDGRID_API_KEY.startsWith('SG.placeholder')) {
+      await sgMail.send(emailPayload);
+      console.log('[SendGrid] Automated delivery email sent successfully.');
+    } else {
+      console.log('[SendGrid] Simulation Mode: Automated delivery email logged.', emailPayload);
+    }
+  } catch (error) {
+    console.error('[SendGrid] Error sending delivery email:', error);
+  }
   
   return true;
 }
@@ -60,35 +76,40 @@ export async function handleMessageNotification(client: Client, messageText: str
     return;
   }
 
-  // Simulate SendGrid Email Payload
   const emailPayload = {
     to: client.email,
-    from: 'support@praxisconnect.com',
+    from: 'support@praxisconnect.com', // Must be a verified sender in your SendGrid account
     subject: `New Message from Praxis Connect: ${client.name || client.fullName}`,
     html: `
-      <div style="font-family: sans-serif; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
-        <h1 style="color: #1888b8;">New Project Update</h1>
+      <div style="font-family: sans-serif; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 12px;">
+        <h1 style="color: #1888b8; font-size: 24px; margin-bottom: 10px;">New Project Update</h1>
         <p>Hello ${client.fullName || client.name},</p>
         <p>You have received a new message on your project desk regarding your engagement with Praxis Connect:</p>
-        <div style="background-color: #f9f9f9; padding: 15px; border-radius: 8px; border-left: 4px solid #1888b8; margin: 20px 0;">
-          <p style="margin: 0; font-style: italic; color: #555;">"${messageText}"</p>
+        <div style="background-color: #f9f9f9; padding: 20px; border-radius: 10px; border-left: 4px solid #1888b8; margin: 25px 0;">
+          <p style="margin: 0; font-style: italic; color: #444; line-height: 1.6;">"${messageText}"</p>
         </div>
-        <p>Log in to your private portal to view the full conversation and respond.</p>
-        <div style="text-align: center; margin-top: 30px;">
-          <a href="https://praxisconnect.com/portal/${client.slug}" style="background-color: #1888b8; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold;">Access Project Portal</a>
+        <p>Please log in to your private portal to view the full conversation and respond to your project lead.</p>
+        <div style="text-align: center; margin: 35px 0;">
+          <a href="https://praxisconnect.com/portal/${client.slug}" style="background-color: #1888b8; color: white; padding: 14px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">Access Project Portal</a>
         </div>
         <hr style="margin-top: 40px; border: 0; border-top: 1px solid #eee;" />
-        <p style="font-size: 12px; color: #999; text-align: center;">Authorized Secure Communication channel for Praxis Connect Partners.</p>
+        <p style="font-size: 11px; color: #999; text-align: center; margin-top: 20px;">
+          Authorized Secure Communication channel for Praxis Connect Partners.
+        </p>
       </div>
     `
   };
 
-  console.log('[SendGrid] Sending message notification email...', emailPayload);
-  
-  // Real implementation would use:
-  // const sgMail = require('@sendgrid/mail');
-  // sgMail.setApiKey(SENDGRID_API_KEY);
-  // await sgMail.send(emailPayload);
+  try {
+    if (SENDGRID_API_KEY && !SENDGRID_API_KEY.startsWith('SG.placeholder')) {
+      await sgMail.send(emailPayload);
+      console.log('[SendGrid] Message notification email sent successfully.');
+    } else {
+      console.log('[SendGrid] Simulation Mode: Message notification email logged.', emailPayload);
+    }
+  } catch (error) {
+    console.error('[SendGrid] Error sending message notification:', error);
+  }
 
   return true;
 }
