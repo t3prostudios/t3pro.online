@@ -1,3 +1,4 @@
+'use server';
 
 /**
  * Praxis Connect Integrations Logic
