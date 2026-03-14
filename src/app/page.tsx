@@ -76,7 +76,7 @@ export default function LandingPage() {
           onClick={handleAdminTrigger}
           className="text-2xl font-bold tracking-tighter text-foreground bg-background/80 backdrop-blur-md px-6 py-2 rounded-full border border-border hover:bg-background transition-colors active:scale-95"
         >
-          PRAXIS<span className="text-accent">CONNECT</span>
+          Pro Services
         </button>
       </div>
     </main>
