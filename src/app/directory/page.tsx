@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import Link from "next/link";
+import Link from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Search, ChevronRight, ArrowLeft } from "lucide-react";
 import { clients as staticClients, Client } from "@/lib/db";
@@ -120,9 +120,7 @@ export default function DirectoryPage() {
         <PasscodeModal
           isOpen={!!selectedClient}
           onClose={() => setSelectedClient(null)}
-          clientName={selectedClient.name || selectedClient.fullName || "Client"}
-          correctPasscode={selectedClient.passcode}
-          clientSlug={selectedClient.slug}
+          client={selectedClient}
         />
       )}
     </div>

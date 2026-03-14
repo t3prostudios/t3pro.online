@@ -113,3 +113,51 @@ export async function handleMessageNotification(client: Client, messageText: str
 
   return true;
 }
+
+/**
+ * Sends a passcode recovery email to the client.
+ */
+export async function handleForgotPasscode(client: Client) {
+  if (!client.email) {
+    console.log('[SendGrid] No client email available for passcode recovery.');
+    return false;
+  }
+
+  const emailPayload = {
+    to: client.email,
+    from: 'security@praxisconnect.com', // Must be a verified sender in your SendGrid account
+    subject: `Your Portal Access Key: ${client.name || client.fullName}`,
+    html: `
+      <div style="font-family: sans-serif; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 12px;">
+        <h1 style="color: #1888b8; font-size: 24px; margin-bottom: 10px;">Passcode Recovery</h1>
+        <p>Hello ${client.fullName || client.name},</p>
+        <p>We received a request to recover the access key for your private portal at Praxis Connect.</p>
+        <div style="background-color: #f9f9f9; padding: 20px; border-radius: 10px; border: 1px solid #1888b8; margin: 25px 0; text-align: center;">
+          <p style="margin: 0; font-size: 10px; color: #999; text-transform: uppercase; letter-spacing: 0.1em; font-weight: bold;">Your Current Passcode</p>
+          <p style="margin: 10px 0 0 0; font-size: 32px; font-weight: bold; color: #1888b8; letter-spacing: 0.5em;">${client.passcode}</p>
+        </div>
+        <p>Please keep this key secure. You can change your passcode at any time within your portal security settings.</p>
+        <div style="text-align: center; margin: 35px 0;">
+          <a href="https://praxisconnect.com/portal/${client.slug}" style="background-color: #1888b8; color: white; padding: 14px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">Access Project Portal</a>
+        </div>
+        <hr style="margin-top: 40px; border: 0; border-top: 1px solid #eee;" />
+        <p style="font-size: 11px; color: #999; text-align: center; margin-top: 20px;">
+          This is an automated security message. If you did not request this, please contact your project lead immediately.
+        </p>
+      </div>
+    `
+  };
+
+  try {
+    if (SENDGRID_API_KEY && !SENDGRID_API_KEY.startsWith('SG.placeholder')) {
+      await sgMail.send(emailPayload);
+      console.log('[SendGrid] Passcode recovery email sent successfully.');
+    } else {
+      console.log('[SendGrid] Simulation Mode: Passcode recovery email logged.', emailPayload);
+    }
+    return true;
+  } catch (error) {
+    console.error('[SendGrid] Error sending passcode recovery email:', error);
+    return false;
+  }
+}
