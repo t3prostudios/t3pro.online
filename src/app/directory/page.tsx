@@ -1,8 +1,7 @@
-
 "use client";
 
 import { useState, useMemo } from "react";
-import Link from "next/navigation";
+import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Search, ChevronRight, ArrowLeft } from "lucide-react";
 import { clients as staticClients, Client } from "@/lib/db";
