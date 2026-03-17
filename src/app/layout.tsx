@@ -5,7 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { ThemeController } from '@/components/theme-controller';
 
 export const metadata: Metadata = {
-  title: 'Praxis Connect',
+  title: 'T3pro',
   description: 'High-end multi-disciplinary service portal.',
 };
 
