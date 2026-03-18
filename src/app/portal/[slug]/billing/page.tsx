@@ -15,15 +15,16 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, CreditCard, CheckCircle2 } from "lucide-react";
+import { ExternalLink, CreditCard, CheckCircle2, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { handlePaymentSuccess } from "@/lib/integrations";
+import { createCheckoutSession } from "@/lib/stripe-actions";
 
 export default function BillingPage() {
   const params = useParams();
   const slug = params.slug as string;
   const [client, setClient] = useState<Client | null>(null);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -38,41 +39,34 @@ export default function BillingPage() {
   }, [slug]);
 
   const handlePay = async (invoice: Invoice) => {
-    // Simulate Stripe Checkout
+    if (!client) return;
+
+    setIsProcessing(invoice.id);
     toast({
-      title: "Redirecting to Stripe...",
-      description: "Establishing secure payment session."
+      title: "Initializing Secure Payment",
+      description: "Connecting to Stripe checkout vault..."
     });
 
-    // Simulate Payment Success after 2 seconds
-    setTimeout(async () => {
-      const updatedInvoices = invoices.map(inv => 
-        inv.id === invoice.id ? { ...inv, status: 'Paid' as const } : inv
-      );
-      setInvoices(updatedInvoices);
+    try {
+      const successUrl = `${window.location.origin}/portal/${slug}/billing?session_id={CHECKOUT_SESSION_ID}&success=true`;
+      const cancelUrl = `${window.location.origin}/portal/${slug}/billing?cancelled=true`;
 
-      // Automatically delete watermarked photos from the client's profile upon payment success
-      if (client) {
-        // Update local state to reflect change immediately
-        setClient({
-          ...client,
-          assets: []
-        });
-        
-        // Mutate the mock DB reference to simulate persistence across navigation
-        client.assets = [];
+      const { url } = await createCheckoutSession(client, invoice, successUrl, cancelUrl);
+
+      if (url) {
+        window.location.href = url;
+      } else {
+        throw new Error("Failed to generate checkout URL");
       }
-
+    } catch (error: any) {
+      console.error('Stripe Error:', error);
+      setIsProcessing(null);
       toast({
-        title: "Payment Successful",
-        description: "Official files are being delivered to your email. Watermarked previews have been removed from your vault.",
+        variant: "destructive",
+        title: "Connection Failed",
+        description: error.message || "Could not establish a secure payment session. Please try again later."
       });
-
-      // Trigger Integration Logic (SendGrid)
-      if (client) {
-        await handlePaymentSuccess(client, invoice);
-      }
-    }, 2000);
+    }
   };
 
   if (!client) return null;
@@ -80,70 +74,81 @@ export default function BillingPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold font-headline mb-2">Billing & Invoices</h1>
-        <p className="text-muted-foreground">Manage your payments. High-res assets are mailed instantly upon completion.</p>
+        <h1 className="text-3xl font-bold font-headline mb-2">Billing & Fiscal Oversight</h1>
+        <p className="text-muted-foreground font-body">Audit your project obligations. High-fidelity deliverables are dispatched upon fiscal resolution.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <Card className="bg-card border-border">
-          <CardHeader><CardTitle className="font-headline text-lg">Balance Overview</CardTitle></CardHeader>
+        <Card className="bg-card border-border shadow-lg">
+          <CardHeader><CardTitle className="font-headline text-lg">Portfolio Balance</CardTitle></CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex justify-between items-center p-4 bg-primary/5 border border-primary/20 rounded-xl">
-              <span className="text-primary font-medium">Outstanding</span>
-              <span className="text-2xl font-bold text-primary">
+            <div className="flex justify-between items-center p-6 bg-primary/5 border border-primary/20 rounded-2xl">
+              <span className="text-primary font-bold uppercase tracking-widest text-[10px]">Total Outstanding</span>
+              <span className="text-3xl font-bold text-foreground">
                 ${invoices.filter(i => i.status !== 'Paid').reduce((acc, i) => acc + i.amount, 0).toLocaleString()}
               </span>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-card border-border flex flex-col justify-center items-center p-8 text-center">
-          <div className="w-16 h-16 rounded-full bg-accent/10 flex items-center justify-center mb-4">
+        <Card className="bg-card border-border shadow-lg flex flex-col justify-center items-center p-8 text-center group hover:border-accent/30 transition-all">
+          <div className="w-16 h-16 rounded-2xl bg-accent/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
             <CreditCard className="text-accent w-8 h-8" />
           </div>
-          <h3 className="font-bold mb-2">Stripe Automated Billing</h3>
-          <Button variant="outline" className="rounded-full">Manage Payment Method</Button>
+          <h3 className="font-bold font-headline mb-2">Automated Clearing House</h3>
+          <p className="text-xs text-muted-foreground mb-6 font-body">Secured by Stripe Tier-1 Encryption</p>
+          <Button variant="outline" className="rounded-xl font-bold px-8">Audit Methods</Button>
         </Card>
       </div>
 
-      <Card className="bg-card border-border">
-        <CardHeader><CardTitle className="font-headline">Transactions</CardTitle></CardHeader>
-        <CardContent>
+      <Card className="bg-card border-border shadow-xl rounded-3xl overflow-hidden">
+        <CardHeader className="bg-secondary/10 border-b"><CardTitle className="font-headline">Fiscal Record</CardTitle></CardHeader>
+        <CardContent className="p-0">
           <Table>
-            <TableHeader>
+            <TableHeader className="bg-secondary/5">
               <TableRow>
-                <TableHead>Amount</TableHead>
-                <TableHead>Due Date</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Action</TableHead>
+                <TableHead className="font-bold uppercase tracking-widest text-[10px] pl-8">Invoice ID</TableHead>
+                <TableHead className="font-bold uppercase tracking-widest text-[10px]">Due Date</TableHead>
+                <TableHead className="font-bold uppercase tracking-widest text-[10px]">Amount</TableHead>
+                <TableHead className="font-bold uppercase tracking-widest text-[10px]">Status</TableHead>
+                <TableHead className="text-right pr-8 font-bold uppercase tracking-widest text-[10px]">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {invoices.length > 0 ? (
                 invoices.map((invoice) => (
-                  <TableRow key={invoice.id}>
+                  <TableRow key={invoice.id} className="hover:bg-secondary/10 transition-colors">
+                    <TableCell className="font-medium text-xs pl-8">#{invoice.id.toUpperCase()}</TableCell>
+                    <TableCell className="text-muted-foreground text-xs">{invoice.dueDate}</TableCell>
                     <TableCell className="font-bold text-lg">${invoice.amount.toLocaleString()}</TableCell>
-                    <TableCell className="text-muted-foreground">{invoice.dueDate}</TableCell>
                     <TableCell>
-                      <Badge className={invoice.status === 'Paid' ? 'bg-green-500/10 text-green-500' : 'bg-yellow-500/10 text-yellow-500'}>
-                        {invoice.status}
+                      <Badge variant="outline" className={invoice.status === 'Paid' ? 'bg-green-500/10 text-green-500 border-green-500/20' : 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20'}>
+                        {invoice.status.toUpperCase()}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right pr-8">
                       {invoice.status !== 'Paid' ? (
-                        <Button size="sm" onClick={() => handlePay(invoice)} className="bg-primary text-primary-foreground font-semibold rounded-full gap-2">
-                          Pay Now <ExternalLink size={14} />
+                        <Button 
+                          size="sm" 
+                          onClick={() => handlePay(invoice)} 
+                          disabled={isProcessing === invoice.id}
+                          className="bg-accent text-accent-foreground font-bold rounded-xl gap-2 h-10 px-6 shadow-lg shadow-accent/20"
+                        >
+                          {isProcessing === invoice.id ? <Loader2 className="animate-spin" size={16} /> : <><CreditCard size={16} /> Resolve Payment</>}
                         </Button>
                       ) : (
-                        <span className="text-green-500 flex items-center justify-end gap-1 text-xs font-bold">
-                          <CheckCircle2 size={12} /> Delivered to Email
-                        </span>
+                        <div className="flex flex-col items-end gap-1">
+                          <span className="text-green-500 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest">
+                            <CheckCircle2 size={12} /> Fiscal Resolution
+                          </span>
+                          <span className="text-[9px] text-muted-foreground italic">Assets Dispatched to Email</span>
+                        </div>
                       )}
                     </TableCell>
                   </TableRow>
                 ))
               ) : (
-                <TableRow><TableCell colSpan={4} className="text-center py-10">No history.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={5} className="text-center py-20 text-muted-foreground italic">No transaction history found.</TableCell></TableRow>
               )}
             </TableBody>
           </Table>
