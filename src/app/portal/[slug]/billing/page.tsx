@@ -20,7 +20,8 @@ import { useToast } from "@/hooks/use-toast";
 import { createCheckoutSession } from "@/lib/stripe-actions";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, doc } from 'firebase/firestore';
+import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 export default function BillingPage() {
   const params = useParams();
@@ -49,13 +50,26 @@ export default function BillingPage() {
     return client?.invoices || [];
   }, [client]);
 
+  // Handle successful payment return from Stripe
   useEffect(() => {
-    if (success === 'true') {
-      toast({
-        title: "Payment Successful",
-        description: "Your fiscal resolution has been recorded. Check your email for delivery.",
-      });
+    if (success === 'true' && client) {
+      // Find the first pending invoice and mark it as paid for the prototype/test
+      const pendingInvoice = client.invoices.find(i => i.status !== 'Paid');
+      if (pendingInvoice) {
+        const updatedInvoices = client.invoices.map(i => 
+          i.id === pendingInvoice.id ? { ...i, status: 'Paid' as const } : i
+        );
+        
+        const clientRef = doc(db, 'clients', client.id);
+        updateDocumentNonBlocking(clientRef, { invoices: updatedInvoices });
+        
+        toast({
+          title: "Payment Successful",
+          description: "Your fiscal resolution has been recorded. Official assets have been dispatched.",
+        });
+      }
     }
+    
     if (cancelled === 'true') {
       toast({
         variant: "destructive",
@@ -63,7 +77,7 @@ export default function BillingPage() {
         description: "The transaction was not completed.",
       });
     }
-  }, [success, cancelled, toast]);
+  }, [success, cancelled, client, db, toast]);
 
   const handlePay = async (invoice: Invoice) => {
     if (!client) return;
