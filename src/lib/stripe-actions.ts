@@ -1,11 +1,11 @@
-
 'use server';
 
 import Stripe from 'stripe';
 
 // Initialize Stripe with the secret key from environment variables
+// Using a stable API version to ensure compatibility across all account types
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
-  apiVersion: '2025-01-27-preview',
+  apiVersion: '2024-12-18.acacia',
 });
 
 /**
