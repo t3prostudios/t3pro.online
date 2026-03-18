@@ -15,9 +15,10 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CreditCard, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
+import { CreditCard, CheckCircle2, Loader2, AlertCircle, FileText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { createCheckoutSession } from "@/lib/stripe-actions";
+import { handlePaymentSuccess } from "@/lib/integrations";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, doc } from 'firebase/firestore';
@@ -61,7 +62,12 @@ export default function BillingPage() {
         );
         
         const clientRef = doc(db, 'clients', client.id);
+        
+        // 1. Update Firestore
         updateDocumentNonBlocking(clientRef, { invoices: updatedInvoices });
+        
+        // 2. Trigger automated delivery email (Server Action)
+        handlePaymentSuccess(client, pendingInvoice);
         
         toast({
           title: "Payment Successful",
@@ -128,38 +134,50 @@ export default function BillingPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold font-headline mb-2">Billing & Fiscal Oversight</h1>
-        <p className="text-muted-foreground font-body">Audit your project obligations. High-fidelity deliverables are dispatched upon fiscal resolution.</p>
-      </div>
+      <header className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold font-headline mb-2">Billing & Fiscal Oversight</h1>
+          <p className="text-muted-foreground font-body">Audit your project obligations. High-fidelity deliverables are dispatched upon fiscal resolution.</p>
+        </div>
+        <div className="p-3 bg-accent/10 rounded-2xl text-accent">
+          <CreditCard size={32} />
+        </div>
+      </header>
 
       {success === 'true' && (
-        <Alert className="bg-green-500/10 border-green-500/20 text-green-500">
-          <CheckCircle2 size={18} />
-          <AlertTitle>Transaction Confirmed</AlertTitle>
-          <AlertDescription>
-            Your payment has been successfully processed. Official assets have been dispatched to your registered email.
-          </AlertDescription>
+        <Alert className="bg-green-500/10 border-green-500/20 text-green-500 py-6 animate-in fade-in slide-in-from-top-4 duration-500">
+          <CheckCircle2 size={24} className="mt-1" />
+          <div className="ml-2">
+            <AlertTitle className="text-lg font-bold">Transaction Confirmed</AlertTitle>
+            <AlertDescription className="text-sm opacity-90">
+              Your payment has been successfully processed. Official assets have been dispatched to <strong>{client.email}</strong>.
+            </AlertDescription>
+          </div>
         </Alert>
       )}
 
       {cancelled === 'true' && (
-        <Alert variant="destructive">
-          <AlertCircle size={18} />
-          <AlertTitle>Checkout Aborted</AlertTitle>
-          <AlertDescription>
-            The payment process was cancelled. No charges were made to your account.
-          </AlertDescription>
+        <Alert variant="destructive" className="py-6">
+          <AlertCircle size={24} className="mt-1" />
+          <div className="ml-2">
+            <AlertTitle className="text-lg font-bold">Checkout Aborted</AlertTitle>
+            <AlertDescription className="text-sm opacity-90">
+              The payment process was cancelled. No charges were made to your account.
+            </AlertDescription>
+          </div>
         </Alert>
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <Card className="bg-card border-border shadow-lg">
-          <CardHeader><CardTitle className="font-headline text-lg">Portfolio Balance</CardTitle></CardHeader>
+        <Card className="bg-card border-border shadow-lg relative overflow-hidden group">
+          <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+            <CreditCard size={120} />
+          </div>
+          <CardHeader><CardTitle className="font-headline text-lg text-muted-foreground uppercase tracking-widest text-[10px]">Portfolio Balance</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="flex justify-between items-center p-6 bg-primary/5 border border-primary/20 rounded-2xl">
               <span className="text-primary font-bold uppercase tracking-widest text-[10px]">Total Outstanding</span>
-              <span className="text-3xl font-bold text-foreground">
+              <span className="text-4xl font-bold text-foreground">
                 ${outstandingBalance.toLocaleString()}
               </span>
             </div>
@@ -168,11 +186,11 @@ export default function BillingPage() {
 
         <Card className="bg-card border-border shadow-lg flex flex-col justify-center items-center p-8 text-center group hover:border-accent/30 transition-all">
           <div className="w-16 h-16 rounded-2xl bg-accent/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-            <CreditCard className="text-accent w-8 h-8" />
+            <FileText className="text-accent w-8 h-8" />
           </div>
           <h3 className="font-bold font-headline mb-2">Automated Clearing House</h3>
           <p className="text-xs text-muted-foreground mb-6 font-body">Secured by Stripe Tier-1 Encryption</p>
-          <Button variant="outline" className="rounded-xl font-bold px-8">Audit Methods</Button>
+          <Button variant="outline" className="rounded-xl font-bold px-8 hover:bg-accent hover:text-accent-foreground transition-all">Download All Invoices</Button>
         </Card>
       </div>
 
@@ -207,7 +225,7 @@ export default function BillingPage() {
                           size="sm" 
                           onClick={() => handlePay(invoice)} 
                           disabled={isProcessing === invoice.id}
-                          className="bg-accent text-accent-foreground font-bold rounded-xl gap-2 h-10 px-6 shadow-lg shadow-accent/20"
+                          className="bg-accent text-accent-foreground font-bold rounded-xl gap-2 h-10 px-6 shadow-lg shadow-accent/20 hover:scale-105 transition-transform"
                         >
                           {isProcessing === invoice.id ? <Loader2 className="animate-spin" size={16} /> : <><CreditCard size={16} /> Resolve Payment</>}
                         </Button>
@@ -216,7 +234,7 @@ export default function BillingPage() {
                           <span className="text-green-500 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest">
                             <CheckCircle2 size={12} /> Fiscal Resolution
                           </span>
-                          <span className="text-[9px] text-muted-foreground italic">Assets Dispatched to Email</span>
+                          <span className="text-[9px] text-muted-foreground italic">Official Deliverables Dispatched</span>
                         </div>
                       )}
                     </TableCell>
