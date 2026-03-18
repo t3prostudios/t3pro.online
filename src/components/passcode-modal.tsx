@@ -47,16 +47,18 @@ export function PasscodeModal({ isOpen, onClose, client }: PasscodeModalProps) {
 
   const handleRecoverySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (recoveryEmail.toLowerCase() !== client.email?.toLowerCase()) {
+    // Case-insensitive verification to avoid trivial typos
+    if (recoveryEmail.trim().toLowerCase() !== client.email?.trim().toLowerCase()) {
       toast({
         variant: "destructive",
         title: "Verification Failed",
-        description: "The email address provided does not match our records for this partner.",
+        description: "The email address provided does not match our records for this specific partner account.",
       });
       return;
     }
 
     setIsSubmittingRecovery(true);
+    // Passing the specific client object to ensure the correct passcode is sent to the correct email
     const success = await handleForgotPasscode(client);
     setIsSubmittingRecovery(false);
 
@@ -71,7 +73,7 @@ export function PasscodeModal({ isOpen, onClose, client }: PasscodeModalProps) {
       toast({
         variant: "destructive",
         title: "System Error",
-        description: "Could not send recovery email. Please try again later.",
+        description: "Could not send recovery email. Please check the server logs.",
       });
     }
   };
@@ -137,7 +139,7 @@ export function PasscodeModal({ isOpen, onClose, client }: PasscodeModalProps) {
               </div>
               <DialogTitle className="font-headline text-2xl">Passcode Recovery</DialogTitle>
               <DialogDescription className="font-body">
-                Enter your registered email address to receive your access key.
+                Enter the registered email for <span className="font-bold">{client.name || client.fullName}</span> to receive the access key.
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleRecoverySubmit} className="space-y-4 pt-4">
