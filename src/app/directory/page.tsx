@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from "react";
@@ -59,14 +60,14 @@ export default function DirectoryPage() {
         <Link href="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground mb-8 transition-colors">
           <ArrowLeft size={20} /> Back to Home
         </Link>
-        <h1 className="text-5xl font-bold font-headline mb-4 tracking-tight">Client Directory</h1>
-        <p className="text-muted-foreground text-lg mb-8 font-body">Select your organization to access your private project environment.</p>
+        <h1 className="text-5xl font-bold font-headline mb-4 tracking-tight">Partner Directory</h1>
+        <p className="text-muted-foreground text-lg mb-8 font-body">Select your organization to access your private encrypted project environment.</p>
         
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" size={20} />
           <Input 
             className="pl-12 h-14 text-lg bg-card border-border rounded-xl" 
-            placeholder="Search by client or organization name..." 
+            placeholder="Search by partner or organization name..." 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -76,7 +77,7 @@ export default function DirectoryPage() {
       <div className="space-y-12">
         {isLoading ? (
           <div className="text-center py-20">
-            <p className="text-muted-foreground">Loading partners...</p>
+            <p className="text-muted-foreground">Authenticating partner list...</p>
           </div>
         ) : Object.entries(groupedClients).length > 0 ? (
           Object.entries(groupedClients).map(([letter, group]) => (
@@ -110,7 +111,7 @@ export default function DirectoryPage() {
           ))
         ) : (
           <div className="text-center py-20">
-            <p className="text-muted-foreground text-lg italic">No partners found matching your search.</p>
+            <p className="text-muted-foreground text-lg italic">No partners found matching your search parameters.</p>
           </div>
         )}
       </div>

@@ -39,7 +39,7 @@ export default function LandingPage() {
           </div>
           <h2 className="text-4xl font-bold mb-4 tracking-tight">New Partners</h2>
           <p className="text-muted-foreground mb-8 font-body">
-            Explore our multidisciplinary service catalog and initiate your next high-end project with our specialized teams.
+            Navigate our curated suite of multidisciplinary solutions and initiate sophisticated technical engagements with our specialized divisions.
           </p>
           <Link 
             href="/shop" 
@@ -59,13 +59,13 @@ export default function LandingPage() {
           </div>
           <h2 className="text-4xl font-bold mb-4 tracking-tight">Existing Clients</h2>
           <p className="text-muted-foreground mb-8 font-body">
-            Access your secure portal to review project logs, download digital assets, and manage project billing.
+            Engage your private project environment to audit chronological service logs, retrieve high-fidelity assets, and oversee fiscal obligations.
           </p>
           <Link 
             href="/directory" 
             className="inline-flex items-center gap-2 px-8 py-4 bg-primary text-primary-foreground font-semibold rounded-full hover:scale-105 transition-transform"
           >
-            Client Directory <ArrowRight size={20} />
+            Partner Directory <ArrowRight size={20} />
           </Link>
         </div>
       </div>

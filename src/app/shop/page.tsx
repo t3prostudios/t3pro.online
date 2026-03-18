@@ -57,11 +57,11 @@ export default function ShopPage() {
   }, [activeCategory]);
 
   const categories = [
-    { id: "All", label: "All" },
-    { id: "Digital", label: "Digital & Creative Studio" },
-    { id: "3D", label: "3D Design & Visualization" },
-    { id: "Property", label: "Home & Property Maintenance" },
-    { id: "AutoTech", label: "Auto & Tech Services" }
+    { id: "All", label: "All Divisions" },
+    { id: "Digital", label: "Digital Architecture" },
+    { id: "3D", label: "Visual Simulations" },
+    { id: "Property", label: "Infrastructure Stewardship" },
+    { id: "AutoTech", label: "Technical Restoration" }
   ];
 
   const handleBookClick = (service: Service) => {
@@ -80,7 +80,7 @@ export default function ShopPage() {
       toast({
         variant: "destructive",
         title: "Profile Incomplete",
-        description: "Full Name, Email, and Phone Number are required to establish your service environment."
+        description: "Credentials required to establish your secure project environment."
       });
       return;
     }
@@ -121,22 +121,20 @@ export default function ShopPage() {
       serviceLogs: [{
         id: 'initial-' + clientId,
         date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-        details: `Project environment established for ${selectedService?.title || 'Initial Engagement'}.`,
+        details: `Secure project environment established for ${selectedService?.title || 'Initial Engagement'}.`,
         type: 'Tech Services'
       }]
     };
 
     try {
-      // Explicitly wait for the write to complete before proceeding
       await setDoc(clientRef, clientData);
       await setDoc(credsRef, { clientId, passcode });
 
       toast({
-        title: "Environment Established",
-        description: `Welcome, ${formData.fullName}. Redirecting to your private vault...`
+        title: "Session Initialized",
+        description: `Welcome, ${formData.fullName}. Redirecting to your private project vault...`
       });
 
-      // Brief delay to ensure indexing/replication
       setTimeout(() => {
         setIsRegisterOpen(false);
         router.push(`/portal/${slug}`);
@@ -154,8 +152,8 @@ export default function ShopPage() {
       
       toast({
         variant: "destructive",
-        title: "Registration Failed",
-        description: "There was a problem establishing your environment. Please try again."
+        title: "Initialization Failed",
+        description: "There was a problem establishing your environment. Please re-authenticate."
       });
     }
   };
@@ -211,10 +209,10 @@ export default function ShopPage() {
       <main className="max-w-7xl mx-auto px-6 py-12">
         <div className="mb-12">
           <h2 className="text-5xl font-bold font-headline mb-4 tracking-tighter text-foreground">
-            Multidisciplinary <span className="text-accent italic">Excellence.</span>
+            Multidisciplinary <span className="text-accent italic">Stewardship.</span>
           </h2>
           <p className="text-muted-foreground text-xl font-body max-w-2xl leading-relaxed">
-            From digital architecture to physical infrastructure, we provide high-end solutions for the modern world.
+            From the intricacies of digital architecture to the robust requirements of physical infrastructure, we provide high-end solutions for the modern world.
           </p>
         </div>
 
@@ -296,10 +294,10 @@ export default function ShopPage() {
               onClick={handleContinueToRegistration}
               className="w-full h-14 bg-accent text-accent-foreground font-bold text-lg rounded-2xl group"
             >
-              Continue to Booking <ArrowRight size={20} className="ml-2 group-hover:translate-x-1 transition-transform" />
+              Initialize Engagement <ArrowRight size={20} className="ml-2 group-hover:translate-x-1 transition-transform" />
             </Button>
             <p className="text-[10px] text-center text-muted-foreground uppercase tracking-widest font-bold">
-              Secure project initiation powered by Praxis Connect
+              Authorized project channel powered by T3pro
             </p>
           </DialogFooter>
         </DialogContent>
@@ -313,7 +311,7 @@ export default function ShopPage() {
             </div>
             <DialogTitle className="text-2xl font-headline text-foreground">Establish Profile</DialogTitle>
             <DialogDescription>
-              To book <span className="text-foreground font-bold">{selectedService?.title}</span>, please provide your contact information.
+              To engage <span className="text-foreground font-bold">{selectedService?.title}</span>, please authenticate your contact credentials.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleRegisterSubmit} className="space-y-4 py-4">
@@ -365,7 +363,7 @@ export default function ShopPage() {
             </div>
             <div className="pt-4 flex flex-col gap-3">
               <Button type="submit" disabled={isSubmitting} className="w-full h-12 bg-accent text-accent-foreground font-bold rounded-xl">
-                {isSubmitting ? "Establishing..." : "Create Profile & Book Project"}
+                {isSubmitting ? "Initialing..." : "Create Profile & Book Project"}
               </Button>
               <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground uppercase font-bold tracking-widest">
                 <Lock size={10} /> Secure Partner Registration
