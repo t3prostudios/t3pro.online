@@ -1,45 +1,50 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useMemo } from "react";
 import { useParams } from "next/navigation";
-import { getClientBySlug, Client } from "@/lib/db";
+import { Client } from "@/lib/db";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { Download, ImageIcon, Box, Hammer, Laptop, Lock, AlertCircle } from "lucide-react";
+import { Download, Box, Lock, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 
 export default function DigitalVault() {
   const params = useParams();
   const slug = params.slug as string;
-  const [client, setClient] = useState<Client | null>(null);
+  const db = useFirestore();
   const { toast } = useToast();
 
-  useEffect(() => {
-    async function fetchClient() {
-      const c = await getClientBySlug(slug);
-      if (c) setClient(c);
-    }
-    fetchClient();
-  }, [slug]);
+  // Fetch client from Firestore by slug
+  const clientQuery = useMemoFirebase(() => 
+    query(collection(db, 'clients'), where('slug', '==', slug)), 
+  [db, slug]);
+  
+  const { data: firestoreClients, isLoading } = useCollection<Client>(clientQuery);
+
+  const client = useMemo(() => {
+    return firestoreClients?.[0] || null;
+  }, [firestoreClients]);
 
   const handleDownload = (fileName: string, url: string) => {
     toast({
       title: "Download Starting",
       description: `Preparing ${fileName} for download.`,
     });
-    
-    // Simulate direct download
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', fileName);
-    document.body.appendChild(link);
-    // In a real browser environment with actual remote URLs, 
-    // we would use a proper fetch or direct link approach.
     window.open(url, '_blank');
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="animate-spin text-accent" size={32} />
+      </div>
+    );
+  }
 
   if (!client) return null;
 
@@ -52,7 +57,7 @@ export default function DigitalVault() {
         </div>
       </div>
 
-      {client.assets.length > 0 ? (
+      {client.assets && client.assets.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {client.assets.map((asset, i) => (
             <Card key={i} className="bg-card border-border overflow-hidden group">

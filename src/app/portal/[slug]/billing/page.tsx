@@ -1,9 +1,9 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import { getClientBySlug, Client, Invoice } from "@/lib/db";
+import { Client, Invoice } from "@/lib/db";
 import { 
   Table, 
   TableBody, 
@@ -19,29 +19,35 @@ import { CreditCard, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { createCheckoutSession } from "@/lib/stripe-actions";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 
 export default function BillingPage() {
   const params = useParams();
   const searchParams = useSearchParams();
   const slug = params.slug as string;
-  const [client, setClient] = useState<Client | null>(null);
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [isProcessing, setIsProcessing] = useState<string | null>(null);
+  const db = useFirestore();
   const { toast } = useToast();
 
   const success = searchParams.get('success');
   const cancelled = searchParams.get('cancelled');
 
-  useEffect(() => {
-    async function fetchClient() {
-      const c = await getClientBySlug(slug);
-      if (c) {
-        setClient(c);
-        setInvoices(c.invoices);
-      }
-    }
-    fetchClient();
-  }, [slug]);
+  const [isProcessing, setIsProcessing] = useState<string | null>(null);
+
+  // Fetch client from Firestore by slug
+  const clientQuery = useMemoFirebase(() => 
+    query(collection(db, 'clients'), where('slug', '==', slug)), 
+  [db, slug]);
+  
+  const { data: firestoreClients, isLoading } = useCollection<Client>(clientQuery);
+
+  const client = useMemo(() => {
+    return firestoreClients?.[0] || null;
+  }, [firestoreClients]);
+
+  const invoices = useMemo(() => {
+    return client?.invoices || [];
+  }, [client]);
 
   useEffect(() => {
     if (success === 'true') {
@@ -86,7 +92,25 @@ export default function BillingPage() {
     }
   };
 
-  if (!client) return null;
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="animate-spin text-accent" size={32} />
+      </div>
+    );
+  }
+
+  if (!client) {
+    return (
+      <div className="text-center py-20">
+        <p className="text-muted-foreground">Initializing billing environment...</p>
+      </div>
+    );
+  }
+
+  const outstandingBalance = invoices
+    .filter(i => i.status !== 'Paid')
+    .reduce((acc, i) => acc + i.amount, 0);
 
   return (
     <div className="space-y-8">
@@ -122,7 +146,7 @@ export default function BillingPage() {
             <div className="flex justify-between items-center p-6 bg-primary/5 border border-primary/20 rounded-2xl">
               <span className="text-primary font-bold uppercase tracking-widest text-[10px]">Total Outstanding</span>
               <span className="text-3xl font-bold text-foreground">
-                ${invoices.filter(i => i.status !== 'Paid').reduce((acc, i) => acc + i.amount, 0).toLocaleString()}
+                ${outstandingBalance.toLocaleString()}
               </span>
             </div>
           </CardContent>
