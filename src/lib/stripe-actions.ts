@@ -2,8 +2,8 @@
 'use server';
 
 import Stripe from 'stripe';
-import { Client, Invoice } from './db';
 
+// Initialize Stripe with the secret key from environment variables
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
   apiVersion: '2025-01-27-preview',
 });
@@ -16,13 +16,17 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
  * @param cancelUrl The URL to redirect to if the user cancels.
  */
 export async function createCheckoutSession(
-  client: any, // Using any for flexiblity with Firestore data
+  client: any,
   invoice: any,
   successUrl: string,
   cancelUrl: string
 ) {
-  if (!process.env.STRIPE_SECRET_KEY || process.env.STRIPE_SECRET_KEY === 'sk_test_placeholder') {
-    throw new Error('Stripe Secret Key is not configured correctly in .env');
+  const secretKey = process.env.STRIPE_SECRET_KEY;
+
+  // Validation to ensure the key is properly configured
+  if (!secretKey || secretKey === 'sk_test_placeholder' || secretKey === '') {
+    console.error('[Stripe] Configuration Error: STRIPE_SECRET_KEY is missing or invalid in .env');
+    throw new Error('Stripe Secret Key is not configured correctly in your environment variables.');
   }
 
   try {
@@ -51,9 +55,13 @@ export async function createCheckoutSession(
       },
     });
 
+    if (!session.url) {
+      throw new Error('Stripe failed to generate a checkout URL.');
+    }
+
     return { url: session.url };
   } catch (error: any) {
-    console.error('Stripe Session Error:', error);
-    throw new Error(error.message || 'Stripe failed to initialize.');
+    console.error('[Stripe] Session Creation Error:', error.message);
+    throw new Error(error.message || 'Stripe failed to initialize the checkout session.');
   }
 }
