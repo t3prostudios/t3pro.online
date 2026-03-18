@@ -4,7 +4,13 @@
 /**
  * T3pro Integrations Logic
  * 
- * Handles automated communication and fiscal resolution workflows.
+ * Orchestrates automated communications and fiscal resolution workflows 
+ * using the SendGrid API for professional-grade email dispatch.
+ * 
+ * @fileOverview
+ * - handlePaymentSuccess: Dispatches high-fidelity assets upon invoice resolution.
+ * - handleMessageNotification: Alerts clients of new administrative directives.
+ * - handleForgotPasscode: Facilitates secure access key recovery.
  */
 
 import { Client, Invoice } from './db';
@@ -13,14 +19,57 @@ import sgMail from '@sendgrid/mail';
 const SENDGRID_API_KEY = process.env.SENDGRID_API_KEY || '';
 const FROM_EMAIL = process.env.SENDGRID_FROM_EMAIL || 'support@t3pro.services';
 
-// Initialize SendGrid
-if (SENDGRID_API_KEY && !SENDGRID_API_KEY.startsWith('SG.')) {
+// Initialize SendGrid with the provided API credentials
+if (SENDGRID_API_KEY && SENDGRID_API_KEY.startsWith('SG.')) {
   sgMail.setApiKey(SENDGRID_API_KEY);
 }
 
 /**
- * Handles post-payment automation.
- * Triggered after a successful Stripe checkout session.
+ * Facilitates the secure recovery of a client's portal access key.
+ * @param client The client entity requesting passcode retrieval.
+ * @returns boolean indicating successful dispatch.
+ */
+export async function handleForgotPasscode(client: Client): Promise<boolean> {
+  if (!client.email) return false;
+
+  const emailPayload = {
+    to: client.email,
+    from: FROM_EMAIL,
+    subject: `Access Key Retrieval: ${client.name || client.fullName}`,
+    html: `
+      <div style="text-align: center; font-family: 'Space Grotesk', sans-serif; padding: 60px; border: 1px solid #e2e8f0; border-radius: 32px; max-width: 500px; margin: 40px auto; background: #ffffff;">
+        <h1 style="color: #0ea5e9; font-size: 24px; margin-bottom: 8px;">Security Credential</h1>
+        <p style="color: #64748b; font-size: 14px; margin-bottom: 32px;">The access key for your private T3pro environment is provided below.</p>
+        <div style="font-size: 48px; font-weight: 700; letter-spacing: 0.25em; margin: 40px 0; color: #0f172a; background: #f8fafc; padding: 24px; border-radius: 16px;">
+          ${client.passcode}
+        </div>
+        <p style="font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.1em; margin-top: 32px;">
+          If you did not initiate this request, please audit your security settings immediately.
+        </p>
+      </div>
+    `
+  };
+
+  try {
+    if (SENDGRID_API_KEY.startsWith('SG.')) {
+      await sgMail.send(emailPayload);
+      console.log(`[SendGrid] Passcode recovery dispatched for: ${client.email}`);
+      return true;
+    } else {
+      console.warn('[SendGrid] Simulation Mode: Valid SG Key missing. Payload logged to console.');
+      console.log('[Simulation Payload]:', JSON.stringify(emailPayload, null, 2));
+      return true; // Simulate success for development
+    }
+  } catch (error: any) {
+    console.error('[SendGrid] Recovery Dispatch Failure:', error.response?.body || error.message);
+    return false;
+  }
+}
+
+/**
+ * Executes post-payment automation including asset delivery.
+ * @param client The client organization details.
+ * @param invoice The resolved fiscal obligation.
  */
 export async function handlePaymentSuccess(client: Client, invoice: Invoice) {
   console.log(`[T3pro] Payment verified for ${client.name || client.fullName}. Invoice: ${invoice.id}`);
@@ -30,28 +79,28 @@ export async function handlePaymentSuccess(client: Client, invoice: Invoice) {
   const emailPayload = {
     to: client.email!,
     from: FROM_EMAIL, 
-    subject: `Official Assets Dispatched: ${client.name || client.fullName}`,
+    subject: `High-Fidelity Assets Dispatched: ${client.name || client.fullName}`,
     html: `
-      <div style="font-family: sans-serif; color: #111; max-width: 600px; margin: 0 auto; padding: 40px; border: 1px solid #eee; border-radius: 24px;">
-        <h1 style="color: #1888b8; font-size: 28px;">T3pro <span style="font-weight: normal; color: #666;">Delivery</span></h1>
-        <p>Hello ${client.fullName || client.name},</p>
-        <p>Your fiscal resolution for <strong>Invoice #${invoice.id}</strong> ($${invoice.amount.toLocaleString()}) has been confirmed. Your high-fidelity project deliverables are now available for retrieval.</p>
+      <div style="font-family: 'Inter', sans-serif; color: #0f172a; max-width: 600px; margin: 0 auto; padding: 48px; border: 1px solid #e2e8f0; border-radius: 32px;">
+        <h1 style="color: #0ea5e9; font-size: 28px; margin-bottom: 24px;">T3pro <span style="font-weight: 400; color: #64748b;">Infrastructure</span></h1>
+        <p style="font-size: 16px; margin-bottom: 24px;">Salutations, ${client.fullName || client.name},</p>
+        <p style="line-height: 1.6; margin-bottom: 32px;">Fiscal resolution for <strong>Invoice #${invoice.id}</strong> has been confirmed. Your high-fidelity project deliverables have been authorized for immediate retrieval.</p>
         
-        <div style="margin: 30px 0; padding: 20px; background: #f8f9fa; border-radius: 16px;">
-          <h3 style="margin-top: 0; font-size: 12px; text-transform: uppercase; color: #888;">Authorized Deliverables</h3>
-          <ul style="list-style: none; padding: 0;">
+        <div style="margin: 32px 0; padding: 24px; background: #f8fafc; border-radius: 20px; border: 1px solid #f1f5f9;">
+          <h3 style="margin-top: 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.15em; color: #64748b;">Authorized Deliverables</h3>
+          <ul style="list-style: none; padding: 0; margin: 16px 0 0 0;">
             ${assetsToDeliver.length > 0 ? assetsToDeliver.map(asset => `
-              <li style="margin-bottom: 12px; padding: 12px; background: white; border-radius: 12px; border: 1px solid #eee;">
-                <div style="font-weight: bold; font-size: 14px;">${asset.fileName}</div>
-                <a href="${asset.officialUrl}" style="color: #1888b8; font-size: 12px; text-decoration: none; font-weight: bold;">DOWNLOAD OFFICIAL ASSET →</a>
+              <li style="margin-bottom: 16px; padding: 16px; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+                <div style="font-weight: 600; font-size: 14px; margin-bottom: 4px;">${asset.fileName}</div>
+                <a href="${asset.officialUrl}" style="color: #0ea5e9; font-size: 12px; text-decoration: none; font-weight: 700; text-transform: uppercase;">Download Asset →</a>
               </li>
-            `).join('') : '<li style="color: #999; font-style: italic; font-size: 14px;">No digital assets attached to this project.</li>'}
+            `).join('') : '<li style="color: #94a3b8; font-style: italic; font-size: 14px;">No digital assets attached to this project record.</li>'}
           </ul>
         </div>
 
-        <p style="font-size: 14px; color: #666;">Access these files via your <a href="${process.env.NEXT_PUBLIC_BASE_URL || ''}/portal/${client.slug}" style="color: #1888b8;">Project Vault</a>.</p>
-        <hr style="margin: 40px 0; border: 0; border-top: 1px solid #eee;" />
-        <p style="font-size: 10px; color: #aaa; text-align: center; text-transform: uppercase;">
+        <p style="font-size: 14px; color: #64748b;">These files are also accessible via your <a href="${process.env.NEXT_PUBLIC_BASE_URL || ''}/portal/${client.slug}" style="color: #0ea5e9; font-weight: 600; text-decoration: none;">Secure Project Vault</a>.</p>
+        <hr style="margin: 40px 0; border: 0; border-top: 1px solid #e2e8f0;" />
+        <p style="font-size: 10px; color: #94a3b8; text-align: center; text-transform: uppercase; letter-spacing: 0.2em;">
           Automated Infrastructure Stewardship by T3pro
         </p>
       </div>
@@ -59,21 +108,21 @@ export async function handlePaymentSuccess(client: Client, invoice: Invoice) {
   };
 
   try {
-    if (SENDGRID_API_KEY && !SENDGRID_API_KEY.startsWith('SG.')) {
+    if (SENDGRID_API_KEY.startsWith('SG.')) {
       await sgMail.send(emailPayload);
-      console.log('[SendGrid] Official delivery email dispatched.');
+      console.log('[SendGrid] Official delivery dispatched via API.');
     } else {
-      console.log('[SendGrid] Simulation Mode. Payload:', JSON.stringify(emailPayload, null, 2));
+      console.warn('[SendGrid] Simulation Mode active. Payload logged to console.');
     }
     return true;
   } catch (error: any) {
-    console.error('[SendGrid] Dispatch Error:', error.response?.body || error.message);
+    console.error('[SendGrid] Dispatch Failure:', error.response?.body || error.message);
     return false;
   }
 }
 
 /**
- * Notifies the client of a new message from the administration.
+ * Notifies the client of a new administrative directive or message.
  */
 export async function handleMessageNotification(client: Client, messageText: string) {
   if (!client.email) return;
@@ -81,57 +130,24 @@ export async function handleMessageNotification(client: Client, messageText: str
   const emailPayload = {
     to: client.email,
     from: FROM_EMAIL,
-    subject: `New Project Update: ${client.name || client.fullName}`,
+    subject: `Administrative Update: ${client.name || client.fullName}`,
     html: `
-      <div style="font-family: sans-serif; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 12px;">
-        <h2 style="color: #1888b8;">New Portal Message</h2>
-        <p>You have received a new update regarding your engagement with T3pro:</p>
-        <div style="background-color: #f9f9f9; padding: 20px; border-radius: 10px; border-left: 4px solid #1888b8; margin: 25px 0;">
-          <p style="margin: 0; font-style: italic;">"${messageText}"</p>
+      <div style="font-family: 'Inter', sans-serif; color: #0f172a; max-width: 600px; margin: 0 auto; padding: 32px; border: 1px solid #e2e8f0; border-radius: 24px;">
+        <h2 style="color: #0ea5e9; font-size: 20px;">Secure Project Update</h2>
+        <p style="font-size: 14px; color: #64748b;">You have received a new communication regarding your engagement with T3pro:</p>
+        <div style="background-color: #f8fafc; padding: 24px; border-radius: 16px; border-left: 4px solid #0ea5e9; margin: 24px 0;">
+          <p style="margin: 0; font-style: italic; font-size: 15px; color: #1e293b; line-height: 1.6;">"${messageText}"</p>
         </div>
+        <p style="font-size: 12px; color: #94a3b8;">Respond directly via your portal dashboard.</p>
       </div>
     `
   };
 
   try {
-    if (SENDGRID_API_KEY && !SENDGRID_API_KEY.startsWith('SG.')) {
+    if (SENDGRID_API_KEY.startsWith('SG.')) {
       await sgMail.send(emailPayload);
     }
   } catch (error) {
-    console.error('[SendGrid] Notification Error:', error);
-  }
-}
-
-/**
- * Sends a passcode recovery email.
- */
-export async function handleForgotPasscode(client: Client) {
-  if (!client.email) return false;
-
-  const emailPayload = {
-    to: client.email,
-    from: FROM_EMAIL,
-    subject: `Your T3pro Access Key`,
-    html: `
-      <div style="text-align: center; font-family: sans-serif; padding: 40px; border: 1px solid #eee; border-radius: 24px; max-width: 500px; margin: 0 auto;">
-        <h1 style="color: #1888b8; font-size: 24px;">Access Key Recovery</h1>
-        <p style="color: #666;">The passcode for your private project environment is:</p>
-        <div style="font-size: 42px; font-weight: bold; letter-spacing: 0.2em; margin: 30px 0; color: #111;">${client.passcode}</div>
-        <p style="font-size: 12px; color: #999;">If you did not request this, please contact your project lead immediately.</p>
-      </div>
-    `
-  };
-
-  try {
-    if (SENDGRID_API_KEY && !SENDGRID_API_KEY.startsWith('SG.')) {
-      await sgMail.send(emailPayload);
-      console.log('[SendGrid] Passcode recovery email dispatched.');
-    } else {
-      console.log('[SendGrid] Passcode Recovery Simulated for:', client.email, 'Code:', client.passcode);
-    }
-    return true;
-  } catch (error) {
-    console.error('[SendGrid] Recovery Error:', error);
-    return false;
+    console.error('[SendGrid] Notification Dispatch Failure:', error);
   }
 }
