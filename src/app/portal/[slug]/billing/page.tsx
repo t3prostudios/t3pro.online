@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { getClientBySlug, Client, Invoice } from "@/lib/db";
 import { 
   Table, 
@@ -15,17 +15,22 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, CreditCard, CheckCircle2, Loader2 } from "lucide-react";
+import { CreditCard, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { createCheckoutSession } from "@/lib/stripe-actions";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function BillingPage() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const slug = params.slug as string;
   const [client, setClient] = useState<Client | null>(null);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const { toast } = useToast();
+
+  const success = searchParams.get('success');
+  const cancelled = searchParams.get('cancelled');
 
   useEffect(() => {
     async function fetchClient() {
@@ -38,17 +43,29 @@ export default function BillingPage() {
     fetchClient();
   }, [slug]);
 
+  useEffect(() => {
+    if (success === 'true') {
+      toast({
+        title: "Payment Successful",
+        description: "Your fiscal resolution has been recorded. Check your email for delivery.",
+      });
+    }
+    if (cancelled === 'true') {
+      toast({
+        variant: "destructive",
+        title: "Payment Cancelled",
+        description: "The transaction was not completed.",
+      });
+    }
+  }, [success, cancelled, toast]);
+
   const handlePay = async (invoice: Invoice) => {
     if (!client) return;
 
     setIsProcessing(invoice.id);
-    toast({
-      title: "Initializing Secure Payment",
-      description: "Connecting to Stripe checkout vault..."
-    });
-
+    
     try {
-      const successUrl = `${window.location.origin}/portal/${slug}/billing?session_id={CHECKOUT_SESSION_ID}&success=true`;
+      const successUrl = `${window.location.origin}/portal/${slug}/billing?success=true`;
       const cancelUrl = `${window.location.origin}/portal/${slug}/billing?cancelled=true`;
 
       const { url } = await createCheckoutSession(client, invoice, successUrl, cancelUrl);
@@ -56,15 +73,15 @@ export default function BillingPage() {
       if (url) {
         window.location.href = url;
       } else {
-        throw new Error("Failed to generate checkout URL");
+        throw new Error("No URL returned from Stripe");
       }
     } catch (error: any) {
-      console.error('Stripe Error:', error);
+      console.error('Checkout Error:', error);
       setIsProcessing(null);
       toast({
         variant: "destructive",
-        title: "Connection Failed",
-        description: error.message || "Could not establish a secure payment session. Please try again later."
+        title: "Checkout Error",
+        description: error.message || "Could not initialize Stripe session.",
       });
     }
   };
@@ -77,6 +94,26 @@ export default function BillingPage() {
         <h1 className="text-3xl font-bold font-headline mb-2">Billing & Fiscal Oversight</h1>
         <p className="text-muted-foreground font-body">Audit your project obligations. High-fidelity deliverables are dispatched upon fiscal resolution.</p>
       </div>
+
+      {success === 'true' && (
+        <Alert className="bg-green-500/10 border-green-500/20 text-green-500">
+          <CheckCircle2 size={18} />
+          <AlertTitle>Transaction Confirmed</AlertTitle>
+          <AlertDescription>
+            Your payment has been successfully processed. Official assets have been dispatched to your registered email.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {cancelled === 'true' && (
+        <Alert variant="destructive">
+          <AlertCircle size={18} />
+          <AlertTitle>Checkout Aborted</AlertTitle>
+          <AlertDescription>
+            The payment process was cancelled. No charges were made to your account.
+          </AlertDescription>
+        </Alert>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <Card className="bg-card border-border shadow-lg">
