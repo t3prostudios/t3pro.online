@@ -4,7 +4,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
-import { Search, ChevronRight, ArrowLeft } from "lucide-react";
+import { Search, ChevronRight, ArrowLeft, Mail } from "lucide-react";
 import { clients as staticClients, Client } from "@/lib/db";
 import { PasscodeModal } from "@/components/passcode-modal";
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -19,22 +19,29 @@ export default function DirectoryPage() {
   const { data: firestoreClients, isLoading } = useCollection<Client>(clientsQuery);
 
   const allClients = useMemo(() => {
-    const combined = [...staticClients];
+    // Use a Map to ensure unique clients by ID, prioritizing Firestore data
+    const clientMap = new Map<string, Client>();
+    
+    staticClients.forEach(c => clientMap.set(c.id, c));
+    
     if (firestoreClients) {
       firestoreClients.forEach(fc => {
-        if (!combined.find(c => c.id === fc.id)) {
-          combined.push(fc);
-        }
+        clientMap.set(fc.id, fc);
       });
     }
-    return combined;
+    
+    return Array.from(clientMap.values());
   }, [firestoreClients]);
 
   const filteredClients = useMemo(() => {
     return allClients
       .filter(client => {
         const displayName = client.name || client.fullName || "";
-        return displayName.toLowerCase().includes(search.toLowerCase());
+        const email = client.email || "";
+        return (
+          displayName.toLowerCase().includes(search.toLowerCase()) ||
+          email.toLowerCase().includes(search.toLowerCase())
+        );
       })
       .sort((a, b) => {
         const nameA = a.name || a.fullName || "";
@@ -67,7 +74,7 @@ export default function DirectoryPage() {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" size={20} />
           <Input 
             className="pl-12 h-14 text-lg bg-card border-border rounded-xl" 
-            placeholder="Search by partner or organization name..." 
+            placeholder="Search by partner, organization, or email..." 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -77,6 +84,7 @@ export default function DirectoryPage() {
       <div className="space-y-12">
         {isLoading ? (
           <div className="text-center py-20">
+            <div className="w-8 h-8 border-4 border-accent border-t-transparent rounded-full animate-spin mx-auto mb-4" />
             <p className="text-muted-foreground">Authenticating partner list...</p>
           </div>
         ) : Object.entries(groupedClients).length > 0 ? (
@@ -98,9 +106,14 @@ export default function DirectoryPage() {
                     >
                       <div className="flex flex-col">
                         <span className="text-lg font-medium">{displayName}</span>
-                        {secondaryName && (
-                          <span className="text-xs text-muted-foreground font-body">{secondaryName}</span>
-                        )}
+                        <div className="flex items-center gap-2 mt-1">
+                          {secondaryName && (
+                            <span className="text-xs text-muted-foreground font-body">{secondaryName}</span>
+                          )}
+                          <span className="text-[10px] text-accent/60 font-mono flex items-center gap-1">
+                            <Mail size={10} /> {client.email}
+                          </span>
+                        </div>
                       </div>
                       <ChevronRight size={20} className="text-muted-foreground group-hover:text-primary transition-colors" />
                     </button>
@@ -118,6 +131,7 @@ export default function DirectoryPage() {
 
       {selectedClient && (
         <PasscodeModal
+          key={selectedClient.id} // Important: Key ensures modal resets for each client
           isOpen={!!selectedClient}
           onClose={() => setSelectedClient(null)}
           client={selectedClient}

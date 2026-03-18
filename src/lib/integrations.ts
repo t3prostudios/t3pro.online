@@ -30,7 +30,12 @@ if (SENDGRID_API_KEY && SENDGRID_API_KEY.startsWith('SG.')) {
  * @returns boolean indicating successful dispatch.
  */
 export async function handleForgotPasscode(client: Client): Promise<boolean> {
-  if (!client.email) return false;
+  if (!client.email) {
+    console.error('[SendGrid] Dispatch Aborted: Client email is missing.');
+    return false;
+  }
+
+  console.log(`[SendGrid] Attempting recovery for: ${client.email} via verified sender: ${FROM_EMAIL}`);
 
   const emailPayload = {
     to: client.email,
@@ -53,15 +58,16 @@ export async function handleForgotPasscode(client: Client): Promise<boolean> {
   try {
     if (SENDGRID_API_KEY.startsWith('SG.')) {
       await sgMail.send(emailPayload);
-      console.log(`[SendGrid] Passcode recovery dispatched for: ${client.email}`);
+      console.log(`[SendGrid] Passcode recovery SUCCESS: ${client.email}`);
       return true;
     } else {
-      console.warn('[SendGrid] Simulation Mode: Valid SG Key missing. Payload logged to console.');
+      console.warn('[SendGrid] Simulation Mode: Valid SG Key missing. Verify your .env configuration.');
       console.log('[Simulation Payload]:', JSON.stringify(emailPayload, null, 2));
       return true; // Simulate success for development
     }
   } catch (error: any) {
-    console.error('[SendGrid] Recovery Dispatch Failure:', error.response?.body || error.message);
+    console.error('[SendGrid] Recovery Dispatch Failure. Ensure FROM_EMAIL is verified in SendGrid Dashboard.');
+    console.error('Error Details:', error.response?.body || error.message);
     return false;
   }
 }
@@ -73,6 +79,7 @@ export async function handleForgotPasscode(client: Client): Promise<boolean> {
  */
 export async function handlePaymentSuccess(client: Client, invoice: Invoice) {
   console.log(`[T3pro] Payment verified for ${client.name || client.fullName}. Invoice: ${invoice.id}`);
+  console.log(`[SendGrid] Dispatching official assets to: ${client.email} from: ${FROM_EMAIL}`);
   
   const assetsToDeliver = client.assets || [];
 
@@ -110,13 +117,13 @@ export async function handlePaymentSuccess(client: Client, invoice: Invoice) {
   try {
     if (SENDGRID_API_KEY.startsWith('SG.')) {
       await sgMail.send(emailPayload);
-      console.log('[SendGrid] Official delivery dispatched via API.');
+      console.log('[SendGrid] Official delivery SUCCESS.');
     } else {
       console.warn('[SendGrid] Simulation Mode active. Payload logged to console.');
     }
     return true;
   } catch (error: any) {
-    console.error('[SendGrid] Dispatch Failure:', error.response?.body || error.message);
+    console.error('[SendGrid] Asset Dispatch Failure:', error.response?.body || error.message);
     return false;
   }
 }
@@ -146,6 +153,7 @@ export async function handleMessageNotification(client: Client, messageText: str
   try {
     if (SENDGRID_API_KEY.startsWith('SG.')) {
       await sgMail.send(emailPayload);
+      console.log(`[SendGrid] Notification SUCCESS: ${client.email}`);
     }
   } catch (error) {
     console.error('[SendGrid] Notification Dispatch Failure:', error);
