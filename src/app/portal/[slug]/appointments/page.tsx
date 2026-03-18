@@ -1,19 +1,22 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams } from "next/navigation";
-import { getClientBySlug, Client, Appointment } from "@/lib/db";
+import { Client, Appointment } from "@/lib/db";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { CalendarDays, Clock, CheckCircle2, Calendar as CalendarIcon, MessageSquare } from "lucide-react";
+import { CalendarDays, Clock, CheckCircle2, Calendar as CalendarIcon, MessageSquare, Loader2 } from "lucide-react";
 import { format, parse, addHours, isBefore } from "date-fns";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where, doc } from 'firebase/firestore';
+import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const timeSlots = [
   "08:00 AM", "09:00 AM", "10:00 AM", "11:00 AM",
@@ -24,62 +27,40 @@ const timeSlots = [
 export default function AppointmentsPage() {
   const params = useParams();
   const slug = params.slug as string;
-  const [client, setClient] = useState<Client | null>(null);
+  const db = useFirestore();
+  const { toast } = useToast();
+
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [time, setTime] = useState<string>("");
   const [service, setService] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const { toast } = useToast();
 
-  useEffect(() => {
-    async function fetchClient() {
-      const c = await getClientBySlug(slug);
-      if (c) {
-        setClient(c);
-        // Initial filter for expired appointments
-        const now = new Date();
-        const validApps = (c.appointments || []).filter(app => {
-          try {
-            const appDateTime = parse(`${app.date} ${app.time}`, 'yyyy-MM-dd h:mm a', new Date());
-            const expirationTime = addHours(appDateTime, 1);
-            return !isBefore(expirationTime, now);
-          } catch (e) {
-            return true;
-          }
-        });
-        setAppointments(validApps);
+  const clientQuery = useMemoFirebase(() => 
+    query(collection(db, 'clients'), where('slug', '==', slug)), 
+  [db, slug]);
+  
+  const { data: firestoreClients, isLoading } = useCollection<Client>(clientQuery);
+
+  const client = useMemo(() => {
+    return firestoreClients?.[0] || null;
+  }, [firestoreClients]);
+
+  const appointments = useMemo(() => {
+    if (!client) return [];
+    const now = new Date();
+    return (client.appointments || []).filter(app => {
+      try {
+        const appDateTime = parse(`${app.date} ${app.time}`, 'yyyy-MM-dd h:mm a', new Date());
+        const expirationTime = addHours(appDateTime, 1);
+        return !isBefore(expirationTime, now);
+      } catch (e) {
+        return true;
       }
-    }
-    fetchClient();
-  }, [slug]);
-
-  // Real-time pruning logic
-  useEffect(() => {
-    if (appointments.length === 0) return;
-
-    const interval = setInterval(() => {
-      const now = new Date();
-      setAppointments(prev => {
-        const filtered = prev.filter(app => {
-          try {
-            const appDateTime = parse(`${app.date} ${app.time}`, 'yyyy-MM-dd h:mm a', new Date());
-            const expirationTime = addHours(appDateTime, 1);
-            return !isBefore(expirationTime, now);
-          } catch (e) {
-            return true;
-          }
-        });
-        if (filtered.length !== prev.length) return filtered;
-        return prev;
-      });
-    }, 30000); // Check every 30 seconds for smoother cleanup
-
-    return () => clearInterval(interval);
-  }, [appointments]);
+    });
+  }, [client]);
 
   const handleSchedule = () => {
-    if (!date || !service || !time) {
+    if (!date || !service || !time || !client) {
       toast({
         variant: "destructive",
         title: "Missing Information",
@@ -97,7 +78,11 @@ export default function AppointmentsPage() {
       notes: notes.trim() || undefined
     };
 
-    setAppointments([newAppointment, ...appointments]);
+    const clientRef = doc(db, 'clients', client.id);
+    updateDocumentNonBlocking(clientRef, {
+      appointments: [newAppointment, ...(client.appointments || [])]
+    });
+
     setService("");
     setTime("");
     setNotes("");
@@ -107,6 +92,14 @@ export default function AppointmentsPage() {
       description: `Your ${service} appointment is set for ${format(date, "PPP")} at ${time}.`,
     });
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="animate-spin text-accent" size={32} />
+      </div>
+    );
+  }
 
   if (!client) return null;
 

@@ -1,9 +1,8 @@
-
 "use client";
 
-import { useState, useEffect } from "react";
+import { useMemo } from "react";
 import { useParams } from "next/navigation";
-import { getClientBySlug, Client } from "@/lib/db";
+import { Client, Service, services } from "@/lib/db";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,28 +11,69 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Sparkles, Box, Home, Smartphone, ChevronRight, ShoppingCart } from "lucide-react";
+import { Sparkles, Box, Home, Smartphone, ShoppingCart, Loader2 } from "lucide-react";
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where, doc } from 'firebase/firestore';
+import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 export default function ClientServicesPage() {
   const params = useParams();
   const slug = params.slug as string;
-  const [client, setClient] = useState<Client | null>(null);
+  const db = useFirestore();
   const { toast } = useToast();
 
-  useEffect(() => {
-    async function fetchClient() {
-      const c = await getClientBySlug(slug);
-      if (c) setClient(c);
-    }
-    fetchClient();
-  }, [slug]);
+  const clientQuery = useMemoFirebase(() => 
+    query(collection(db, 'clients'), where('slug', '==', slug)), 
+  [db, slug]);
+  
+  const { data: firestoreClients, isLoading } = useCollection<Client>(clientQuery);
 
-  const handlePurchase = (serviceName: string) => {
+  const client = useMemo(() => {
+    return firestoreClients?.[0] || null;
+  }, [firestoreClients]);
+
+  const handlePurchase = (serviceTitle: string) => {
+    if (!client) return;
+
+    const selectedService = services.find(s => s.title === serviceTitle);
+    if (!selectedService) return;
+
+    const clientRef = doc(db, 'clients', client.id);
+    
+    // Add new project and invoice to Firestore
+    const newProject = {
+      title: selectedService.title,
+      status: 'Planning' as const,
+      type: selectedService.category,
+      lastUpdated: new Date().toISOString()
+    };
+
+    const newInvoice = {
+      id: 'inv-' + Math.random().toString(36).substr(2, 5),
+      amount: selectedService.price,
+      dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      status: 'Pending' as const,
+      stripeLink: '#'
+    };
+
+    updateDocumentNonBlocking(clientRef, {
+      projects: [...(client.projects || []), newProject],
+      invoices: [...(client.invoices || []), newInvoice]
+    });
+
     toast({
       title: "Service Initiated",
-      description: `New project for ${serviceName} has been added to your queue. An invoice will be generated shortly.`,
+      description: `New project for ${serviceTitle} has been added to your queue. An invoice will be generated shortly.`,
     });
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="animate-spin text-accent" size={32} />
+      </div>
+    );
+  }
 
   if (!client) return null;
 
@@ -60,155 +100,74 @@ export default function ClientServicesPage() {
           </TabsTrigger>
         </TabsList>
 
-        {/* Digital Section */}
         <TabsContent value="digital" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <ServiceCard 
-              title="Web Design & Development"
-              description="Creating and launching professional websites."
-              price={2500}
-              onPurchase={() => handlePurchase("Web Design & Development")}
-              options={[
-                { label: "Platform", type: "select", items: ["Custom React/Next.js", "Shopify", "Static Portfolio"] },
-                { label: "Hosting Setup", type: "checkbox" }
-              ]}
-            />
-            <ServiceCard 
-              title="Brand Design"
-              description="Comprehensive brand strategy, identity, and visual design."
-              price={3500}
-              onPurchase={() => handlePurchase("Brand Design")}
-              options={[
-                { label: "Scope", type: "select", items: ["Full Identity Suite", "Strategy & Research", "Visual Face-lift"] },
-                { label: "Style Guide Included", type: "checkbox" }
-              ]}
-            />
-            <ServiceCard 
-              title="Graphic Design"
-              description="Custom visuals for brands."
-              price={500}
-              onPurchase={() => handlePurchase("Graphic Design")}
-              options={[
-                { label: "Asset Type", type: "select", items: ["Social Media Kit", "Full Branding", "Custom Illustrations"] }
-              ]}
-            />
-            <ServiceCard 
-              title="Business Cards"
-              description="Professional print-ready card designs."
-              price={150}
-              onPurchase={() => handlePurchase("Business Cards")}
-              options={[
-                { label: "Finish", type: "select", items: ["Matte", "Glossy", "Foil Pressed"] },
-                { label: "Double Sided", type: "checkbox" }
-              ]}
-            />
-            <ServiceCard 
-              title="Flyers & Posters"
-              description="Promotional materials for events or businesses."
-              price={200}
-              onPurchase={() => handlePurchase("Flyers & Posters")}
-              options={[
-                { label: "Size", type: "select", items: ["A4 Standard", "A3 Poster", "Digital Only"] }
-              ]}
-            />
-            <ServiceCard 
-              title="Commercials"
-              description="Video production and editing for advertisements."
-              price={1500}
-              onPurchase={() => handlePurchase("Commercials")}
-              options={[
-                { label: "Duration", type: "select", items: ["15 Seconds", "30 Seconds", "60 Seconds"] },
-                { label: "Voiceover", type: "checkbox" }
-              ]}
-            />
+            {services.filter(s => s.category === 'Digital').map((service) => (
+              <ServiceCard 
+                key={service.id}
+                title={service.title}
+                description={service.description}
+                price={service.price}
+                onPurchase={() => handlePurchase(service.title)}
+                options={[
+                  { label: "Options", type: "select", items: ["Standard Suite", "Premium Tier"] },
+                  { label: "Rapid Delivery", type: "checkbox" }
+                ]}
+              />
+            ))}
           </div>
         </TabsContent>
 
-        {/* 3D Section */}
         <TabsContent value="3d" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <ServiceCard 
-              title="3D Drafting"
-              description="Technical drawings and structural modeling."
-              price={800}
-              onPurchase={() => handlePurchase("3D Drafting")}
-              options={[
-                { label: "Software", type: "select", items: ["AutoCAD", "SolidWorks", "Revit"] },
-                { label: "BOM Included", type: "checkbox" }
-              ]}
-            />
-            <ServiceCard 
-              title="Photo-Realistic Renders"
-              description="High-end architectural or product visualizations."
-              price={1200}
-              onPurchase={() => handlePurchase("Photo-Realistic Renders")}
-              options={[
-                { label: "Environment", type: "select", items: ["Studio Lighting", "Natural Exterior", "Interior Scene"] },
-                { label: "4K High-Res", type: "checkbox" }
-              ]}
-            />
+            {services.filter(s => s.category === '3D').map((service) => (
+              <ServiceCard 
+                key={service.id}
+                title={service.title}
+                description={service.description}
+                price={service.price}
+                onPurchase={() => handlePurchase(service.title)}
+                options={[
+                  { label: "Drafting Software", type: "select", items: ["AutoCAD", "SolidWorks"] },
+                  { label: "Export Source Files", type: "checkbox" }
+                ]}
+              />
+            ))}
           </div>
         </TabsContent>
 
-        {/* Property Section */}
         <TabsContent value="property" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <ServiceCard 
-              title="Full Service Yard Grooming"
-              description="Complete lawn care and landscaping maintenance."
-              price={150}
-              onPurchase={() => handlePurchase("Yard Grooming")}
-              options={[
-                { label: "Frequency", type: "select", items: ["Weekly", "Bi-Weekly", "Monthly"] },
-                { label: "Debris Removal", type: "checkbox" }
-              ]}
-            />
-            <ServiceCard 
-              title="Pressure Washing"
-              description="Cleaning exterior walls, siding, and driveways."
-              price={250}
-              onPurchase={() => handlePurchase("Pressure Washing")}
-              options={[
-                { label: "Surface", type: "select", items: ["Full Exterior", "Driveway Only", "Deck/Patio"] },
-                { label: "Chemical Treatment", type: "checkbox" }
-              ]}
-            />
-            <ServiceCard 
-              title="Drywall & Painting"
-              description="Interior repair, installation, and professional finishes."
-              price={1000}
-              onPurchase={() => handlePurchase("Drywall & Painting")}
-              options={[
-                { label: "Scope", type: "select", items: ["Single Room", "Full Floor", "Touch-ups Only"] },
-                { label: "Premium Paint", type: "checkbox" }
-              ]}
-            />
+            {services.filter(s => s.category === 'Property').map((service) => (
+              <ServiceCard 
+                key={service.id}
+                title={service.title}
+                description={service.description}
+                price={service.price}
+                onPurchase={() => handlePurchase(service.title)}
+                options={[
+                  { label: "Schedule", type: "select", items: ["Once-off", "Recurring"] },
+                  { label: "Priority Lane", type: "checkbox" }
+                ]}
+              />
+            ))}
           </div>
         </TabsContent>
 
-        {/* Auto & Tech Section */}
         <TabsContent value="autotech" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <ServiceCard 
-              title="Car Detailing & Washing"
-              description="Deep cleaning and exterior washing for vehicles."
-              price={200}
-              onPurchase={() => handlePurchase("Car Detailing")}
-              options={[
-                { label: "Package", type: "select", items: ["Silver (Wash/Vac)", "Gold (Interior Deep Clean)", "Platinum (Full Detail)"] },
-                { label: "Ceramic Coating", type: "checkbox" }
-              ]}
-            />
-            <ServiceCard 
-              title="iPad Screen Repair"
-              description="Specialized glass and LCD replacement for tablets."
-              price={150}
-              onPurchase={() => handlePurchase("iPad Repair")}
-              options={[
-                { label: "Model", type: "select", items: ["iPad Air", "iPad Pro", "iPad Mini"] },
-                { label: "Same Day Service", type: "checkbox" }
-              ]}
-            />
+            {services.filter(s => s.category === 'AutoTech').map((service) => (
+              <ServiceCard 
+                key={service.id}
+                title={service.title}
+                description={service.description}
+                price={service.price}
+                onPurchase={() => handlePurchase(service.title)}
+                options={[
+                  { label: "Mobile On-Site", type: "checkbox" }
+                ]}
+              />
+            ))}
           </div>
         </TabsContent>
       </Tabs>

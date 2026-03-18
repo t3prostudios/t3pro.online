@@ -1,14 +1,15 @@
-
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { useParams } from "next/navigation";
-import { getClientBySlug, Client } from "@/lib/db";
+import { Client } from "@/lib/db";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Send, ShieldCheck, MessageSquare } from "lucide-react";
+import { Send, ShieldCheck, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 
 interface Message {
   id: string;
@@ -20,7 +21,9 @@ interface Message {
 export default function MessagesPage() {
   const params = useParams();
   const slug = params.slug as string;
-  const [client, setClient] = useState<Client | null>(null);
+  const db = useFirestore();
+  const { toast } = useToast();
+
   const [messages, setMessages] = useState<Message[]>([
     { 
       id: '1', 
@@ -30,15 +33,16 @@ export default function MessagesPage() {
     }
   ]);
   const [newMessage, setNewMessage] = useState("");
-  const { toast } = useToast();
 
-  useEffect(() => {
-    async function fetchClient() {
-      const c = await getClientBySlug(slug);
-      setClient(c || null);
-    }
-    fetchClient();
-  }, [slug]);
+  const clientQuery = useMemoFirebase(() => 
+    query(collection(db, 'clients'), where('slug', '==', slug)), 
+  [db, slug]);
+  
+  const { data: firestoreClients, isLoading } = useCollection<Client>(clientQuery);
+
+  const client = useMemo(() => {
+    return firestoreClients?.[0] || null;
+  }, [firestoreClients]);
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,6 +63,14 @@ export default function MessagesPage() {
       description: "Your project desk has been notified and will respond shortly.",
     });
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="animate-spin text-accent" size={32} />
+      </div>
+    );
+  }
 
   if (!client) return null;
 

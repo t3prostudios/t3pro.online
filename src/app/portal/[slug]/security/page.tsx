@@ -1,32 +1,37 @@
-
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { useParams } from "next/navigation";
-import { getClientBySlug, Client } from "@/lib/db";
+import { Client } from "@/lib/db";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Lock, ShieldCheck, KeyRound } from "lucide-react";
+import { Lock, ShieldCheck, KeyRound, Loader2 } from "lucide-react";
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where, doc } from 'firebase/firestore';
+import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 export default function SecurityPage() {
   const params = useParams();
   const slug = params.slug as string;
-  const [client, setClient] = useState<Client | null>(null);
+  const db = useFirestore();
+  const { toast } = useToast();
+
   const [currentPasscode, setCurrentPasscode] = useState("");
   const [newPasscode, setNewPasscode] = useState("");
   const [confirmPasscode, setConfirmPasscode] = useState("");
-  const { toast } = useToast();
 
-  useEffect(() => {
-    async function fetchClient() {
-      const c = await getClientBySlug(slug);
-      if (c) setClient(c);
-    }
-    fetchClient();
-  }, [slug]);
+  const clientQuery = useMemoFirebase(() => 
+    query(collection(db, 'clients'), where('slug', '==', slug)), 
+  [db, slug]);
+  
+  const { data: firestoreClients, isLoading } = useCollection<Client>(clientQuery);
+
+  const client = useMemo(() => {
+    return firestoreClients?.[0] || null;
+  }, [firestoreClients]);
 
   const handleUpdatePasscode = (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,8 +65,8 @@ export default function SecurityPage() {
       return;
     }
 
-    // Mutate the mock DB reference to simulate persistence across navigation
-    client.passcode = newPasscode;
+    const clientRef = doc(db, 'clients', client.id);
+    updateDocumentNonBlocking(clientRef, { passcode: newPasscode });
     
     toast({
       title: "Security Updated",
@@ -72,6 +77,14 @@ export default function SecurityPage() {
     setNewPasscode("");
     setConfirmPasscode("");
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="animate-spin text-accent" size={32} />
+      </div>
+    );
+  }
 
   if (!client) return null;
 
