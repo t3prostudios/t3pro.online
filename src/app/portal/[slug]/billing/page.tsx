@@ -15,7 +15,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CreditCard, CheckCircle2, Loader2, AlertCircle, FileText } from "lucide-react";
+import { CreditCard, CheckCircle2, Loader2, AlertCircle, FileText, Info } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { createCheckoutSession } from "@/lib/stripe-actions";
 import { handlePaymentSuccess } from "@/lib/integrations";
@@ -54,7 +54,6 @@ export default function BillingPage() {
   // Handle successful payment return from Stripe
   useEffect(() => {
     if (success === 'true' && client) {
-      // Find the first pending invoice and mark it as paid for the prototype/test
       const pendingInvoice = client.invoices.find(i => i.status !== 'Paid');
       if (pendingInvoice) {
         const updatedInvoices = client.invoices.map(i => 
@@ -62,11 +61,7 @@ export default function BillingPage() {
         );
         
         const clientRef = doc(db, 'clients', client.id);
-        
-        // 1. Update Firestore
         updateDocumentNonBlocking(clientRef, { invoices: updatedInvoices });
-        
-        // 2. Trigger automated delivery email (Server Action)
         handlePaymentSuccess(client, pendingInvoice);
         
         toast({
@@ -87,15 +82,12 @@ export default function BillingPage() {
 
   const handlePay = async (invoice: Invoice) => {
     if (!client) return;
-
     setIsProcessing(invoice.id);
     
     try {
       const successUrl = `${window.location.origin}/portal/${slug}/billing?success=true`;
       const cancelUrl = `${window.location.origin}/portal/${slug}/billing?cancelled=true`;
-
       const { url } = await createCheckoutSession(client, invoice, successUrl, cancelUrl);
-
       if (url) {
         window.location.href = url;
       } else {
@@ -143,6 +135,17 @@ export default function BillingPage() {
           <CreditCard size={32} />
         </div>
       </header>
+
+      {/* Stripe Test Mode Helper */}
+      <Alert className="bg-primary/5 border-primary/20 text-primary py-4">
+        <Info size={20} className="mt-0.5" />
+        <div className="ml-2">
+          <AlertTitle className="text-sm font-bold uppercase tracking-widest">Stripe Testing Environment</AlertTitle>
+          <AlertDescription className="text-xs opacity-90">
+            Use card <code className="bg-primary/10 px-1 rounded font-bold">4242 4242 4242 4242</code> with any future date and 3-digit CVC to complete your test.
+          </AlertDescription>
+        </div>
+      </Alert>
 
       {success === 'true' && (
         <Alert className="bg-green-500/10 border-green-500/20 text-green-500 py-6 animate-in fade-in slide-in-from-top-4 duration-500">
